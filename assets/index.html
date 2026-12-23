@@ -86,9 +86,17 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .stat .sub2{display:block;color:#9aa3ad;font-size:11px;margin-top:2px}.simnote{color:#ffb020;font-size:12px;text-align:center;margin-top:8px}
 .tpmsnote{color:#9aa3ad;font-size:12px;text-align:center;padding:0 4px 6px}
 .empty{color:#9aa3ad;font-size:14px;text-align:center;padding:14px 2px}
+
+.hvac{padding:10px 12px}.hvac h2{margin:0}.hvac .note{color:#ffb020;font-size:11px}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #242a31}
+.hrow:last-child{border-bottom:0}.hlabel{font-size:13px;color:#c9d1d9;white-space:nowrap}.hlabel small{display:block;color:#9aa3ad;font-size:11px;margin-top:1px}
+.hctl{display:flex;align-items:center;gap:5px}.hbtn{padding:7px 9px;border-radius:9px;font-size:12px;background:#22272f;min-width:34px}
+.hbtn.on{background:#ff7a1a}.hval{min-width:58px;text-align:center;font-size:15px;font-weight:800}.hval small{font-size:11px;color:#9aa3ad}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.hgrid button{padding:8px 4px;border-radius:10px;font-size:12px;background:#22272f}
+.hgrid button.on{background:#ff7a1a}.dots{letter-spacing:2px;color:#ffb020;font-size:11px}
 .trip.route{cursor:pointer;border-radius:12px;padding:12px 8px}.trip.route:active{background:#1d232c}.trip.route.sel{background:#241a12;outline:1px solid #ff7a1a}.trip.route .play{flex:0 0 auto;color:#ff7a1a;font-weight:800;font-size:13px;white-space:nowrap}.trip.route.sel .play{color:#ffb020}
 </style></head><body><div class="wrap">
-<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v3.3</div>
+<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v3.4</div>
 <div class="toprow"><span>내 트레일블레이저</span><span class="conn" id="conn">○ 콤마 연결 확인 중</span></div>
 <h1 id="state">잠겨 있어요</h1>
 <div class="substate" id="subState">콤마 연결되면 실제 상태가 떠요</div>
@@ -159,6 +167,17 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="stat"><small>누적 주행</small><b id="odo">116,819 km</b></div>
 <div class="stat"><small>엔진</small><b id="engine">확인 중</b><span class="sub2" id="rpm">- rpm</span></div>
 <div class="stat"><small>기어</small><b id="gear">-</b><span class="sub2" id="powerMode">전원 확인 중</span></div></div>
+
+<div class="card hvac"><div class="hrow" style="border:0;padding-top:0"><h2>공조 · 시트</h2><span class="note">조절 시뮬레이션</span></div>
+<div class="hrow"><div class="hlabel">설정 온도<small>실내 21.5°C 예시</small></div><div class="hctl"><button class="hbtn" data-h="temp-">−</button><div class="hval"><span id="hTemp">22.0</span><small>°C</small></div><button class="hbtn" data-h="temp+">+</button></div></div>
+<div class="hrow"><div class="hlabel">송풍</div><div class="hctl"><button class="hbtn" data-h="fan-">−</button><div class="hval"><span id="hFan">4</span><small> / 8단</small></div><button class="hbtn" data-h="fan+">+</button></div></div>
+<div class="hgrid">
+<button data-h="auto" class="on">AUTO</button><button data-h="ac">A/C</button>
+<button data-h="mode">바람 · 얼굴+발</button><button data-h="frontDef">앞유리 김서림</button>
+<button data-h="rearDef">뒷유리 열선</button><button data-h="wheel">핸들 열선</button>
+<button data-h="dHeat">운전석 열선 <span class="dots" id="dHeatDots">●●○</span></button><button data-h="dCool">운전석 통풍 <span class="dots" id="dCoolDots">○○○</span></button>
+<button data-h="pHeat">조수석 열선 <span class="dots" id="pHeatDots">○○○</span></button><button data-h="pCool">조수석 통풍 <span class="dots" id="pCoolDots">●●○</span></button>
+</div><div class="simnote">버튼은 화면에서만 바뀌어요 · 실제 차 공조는 B1 송신 연결 후예요</div></div>
 <div class="card"><h2>최근 변화</h2><div class="hist" id="hist"></div></div>
 </section>
 <section class="page" id="p-map">
@@ -246,7 +265,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="setrow"><div><b>타이어 공기압 알림</b><small>공기압이 낮으면 알려줘요.</small></div><button class="tgl on" data-set="타이어 공기압 알림" aria-label="타이어 공기압 알림"><i></i></button></div>
 <div class="setrow"><div><b>주행 종료 알림</b><small>주행이 끝나면 로그 요약을 보내줘요.</small></div><button class="tgl" data-set="주행 종료 알림" aria-label="주행 종료 알림"><i></i></button></div>
 <p class="sub" style="margin:8px 2px 2px">미리보기라 설정은 저장되지 않아요. 실제 연결 후 콤마 설정과 동기화돼요.</p></div>
-<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 3.3</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
+<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 3.4</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
 </section>
 </div>
 <nav class="tabs"><button class="on" data-p="p-car">차</button><button data-p="p-map">지도</button><button data-p="p-log">기록</button><button data-p="p-set">설정</button></nav>
@@ -291,6 +310,29 @@ $('#stop').onclick=()=>{running=false;add('원격시동 꺼짐');render()};
 $$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
  $$('.page').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));if(b.dataset.p==='p-log')connectLive();if(b.dataset.p==='p-map')drawRoute()});
 
+
+// ---- 공조·열선·통풍 조절 (시뮬레이션, 실제 차 미연결) ----
+const hvac={temp:22,fan:4,auto:true,ac:false,mode:2,frontDef:false,rearDef:false,wheel:false,dHeat:2,dCool:0,pHeat:0,pCool:2};
+const hModes=['얼굴','발','얼굴+발','유리+발'];
+function hDots(n){return '●'.repeat(n)+'○'.repeat(3-n)}
+function renderHvac(){
+ $('#hTemp').textContent=hvac.temp.toFixed(1);$('#hFan').textContent=hvac.fan;
+ const on={auto:hvac.auto,ac:hvac.ac,frontDef:hvac.frontDef,rearDef:hvac.rearDef,wheel:hvac.wheel};
+ Object.entries(on).forEach(([k,v])=>document.querySelector(`[data-h="${k}"]`).classList.toggle('on',v));
+ document.querySelector('[data-h="mode"]').textContent='바람 · '+hModes[hvac.mode];
+ [['dHeat',hvac.dHeat],['dCool',hvac.dCool],['pHeat',hvac.pHeat],['pCool',hvac.pCool]].forEach(([k,v])=>{
+  document.querySelector(`[data-h="${k}"]`).classList.toggle('on',v>0);$('#'+k+'Dots').textContent=hDots(v);});
+}
+$$('[data-h]').forEach(b=>b.onclick=()=>{const k=b.dataset.h;let msg='';
+ if(k==='temp-'){hvac.temp=Math.max(16,hvac.temp-.5);msg='공조 온도 '+hvac.temp.toFixed(1)+'°C'}
+ else if(k==='temp+'){hvac.temp=Math.min(30,hvac.temp+.5);msg='공조 온도 '+hvac.temp.toFixed(1)+'°C'}
+ else if(k==='fan-'){hvac.fan=Math.max(0,hvac.fan-1);hvac.auto=false;msg='송풍 '+hvac.fan+'단'}
+ else if(k==='fan+'){hvac.fan=Math.min(8,hvac.fan+1);hvac.auto=false;msg='송풍 '+hvac.fan+'단'}
+ else if(k==='mode'){hvac.mode=(hvac.mode+1)%hModes.length;hvac.auto=false;msg='바람 방향 '+hModes[hvac.mode]}
+ else if(['dHeat','dCool','pHeat','pCool'].includes(k)){hvac[k]=(hvac[k]+1)%4;msg=b.textContent.trim().replace(/[●○]/g,'').trim()+' '+hvac[k]+'단'}
+ else{hvac[k]=!hvac[k];if(k==='auto'&&hvac.auto){hvac.fan=4}msg=b.textContent.trim()+' '+(hvac[k]?'켜짐':'꺼짐')}
+ renderHvac();add(msg+' (시뮬레이션)')});
+renderHvac();
 $$('.tgl').forEach(b=>b.onclick=()=>{const on=b.classList.toggle('on');add(b.dataset.set+' '+(on?'켜짐':'꺼짐')+' (미리보기)')});
 $$('#rsTime button').forEach(b=>b.onclick=()=>{$$('#rsTime button').forEach(x=>x.classList.toggle('on',x===b));add('원격시동 시간 '+b.dataset.v+' (미리보기)')});
 let errOnly=false;
