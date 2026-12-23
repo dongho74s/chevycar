@@ -267,7 +267,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="setrow"><div><b>타이어 공기압 알림</b><small>공기압이 낮으면 알려줘요.</small></div><button class="tgl on" data-set="타이어 공기압 알림" aria-label="타이어 공기압 알림"><i></i></button></div>
 <div class="setrow"><div><b>주행 종료 알림</b><small>주행이 끝나면 로그 요약을 보내줘요.</small></div><button class="tgl" data-set="주행 종료 알림" aria-label="주행 종료 알림"><i></i></button></div>
 <p class="sub" style="margin:8px 2px 2px">미리보기라 설정은 저장되지 않아요. 실제 연결 후 콤마 설정과 동기화돼요.</p></div>
-<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 3.6</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
+<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 3.7</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
 </section>
 </div>
 <nav class="tabs"><button class="on" data-p="p-car">차</button><button data-p="p-map">지도</button><button data-p="p-log">기록</button><button data-p="p-set">설정</button></nav>
@@ -1127,16 +1127,15 @@ $('#replayNext').onclick=()=>replayJump(replayIdx+1);
 $('#replayVid').onerror=()=>{$('#replayMsg').textContent='영상을 불러오지 못했어요. 콤마 연결을 확인하고 다시 골라주세요.'};
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='3.6';
+const APP_VER='3.7';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
  try{
-  const r=await fetch('https://api.github.com/repos/dongho74s/chevycar/releases/latest',{headers:{Accept:'application/vnd.github+json'}});
+  const r=await fetch('https://raw.githubusercontent.com/dongho74s/chevycar/main/update.json?t='+Date.now());
   if(!r.ok)throw new Error(r.status);
-  const j=await r.json();const latest=(j.tag_name||'').replace(/^v/,'');
-  const apk=(j.assets||[]).find(a=>/\.apk$/i.test(a.name||''));
-  const url=(apk&&apk.browser_download_url)||j.html_url||'https://github.com/dongho74s/chevycar/releases';
+  const j=await r.json();const latest=(j.version||'').replace(/^v/,'');
+  const url=j.apk||j.page||'https://github.com/dongho74s/chevycar/releases';
   if(latest&&verCmp(latest,APP_VER)>0){msg.innerHTML='새 버전 v'+latest+'가 있어요. <a href="'+url+'" style="color:#ff7a1a;font-weight:700">여기 눌러 받기</a>'}
   else msg.textContent='최신 버전이에요 (v'+APP_VER+').';
  }catch(e){msg.textContent='업데이트를 확인하지 못했어요. 인터넷 연결을 확인해주세요.'}
