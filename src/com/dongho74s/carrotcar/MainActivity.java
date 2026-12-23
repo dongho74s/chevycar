@@ -6,7 +6,7 @@ public class MainActivity extends Activity {
  WebView w; BluetoothAdapter adapter; BluetoothLeScanner scanner; BluetoothGatt gatt; boolean scanning=false;
  Handler handler=new Handler(Looper.getMainLooper()); String pendingUpdateUrl=null; boolean downloading=false;
  void js(String code){ handler.post(()->{ if(w!=null) w.evaluateJavascript(code,null); }); }
- String esc(String s){ return s==null?"":s.replace("\\","\\\\").replace("'","\\'"); }
+ String esc(String s){ return s==null?"":s.replace("\\","\\\\").replace("'","\\'").replace("\n","\\n").replace("\r",""); }
  void status(String st,String detail){ js("window.b1Status&&b1Status('"+esc(st)+"','"+esc(detail)+"')"); }
  boolean hasPerms(){
    if(Build.VERSION.SDK_INT>=31) return checkSelfPermission("android.permission.BLUETOOTH_SCAN")==PackageManager.PERMISSION_GRANTED && checkSelfPermission("android.permission.BLUETOOTH_CONNECT")==PackageManager.PERMISSION_GRANTED;
@@ -107,6 +107,30 @@ public class MainActivity extends Activity {
  public class UpdateBridge {
   @JavascriptInterface public void download(String url){ handler.post(()->startUpdate(url)); }
  }
+
+ public class HttpBridge {
+  // 앱에서 직접 POST (Origin 없음 = 앱 요청). 웹당근 설정 저장이 OBD 설정까지 되게 한다.
+  @JavascriptInterface public void postJson(final String url, final String body, final int id){
+   new Thread(()->{
+     int status=0; String text="";
+     try{
+       HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
+       c.setRequestMethod("POST"); c.setConnectTimeout(8000); c.setReadTimeout(10000);
+       c.setDoOutput(true); c.setRequestProperty("Content-Type","application/json");
+       byte[] b=body.getBytes("UTF-8");
+       try(OutputStream os=c.getOutputStream()){ os.write(b); }
+       status=c.getResponseCode();
+       InputStream in=status>=400?c.getErrorStream():c.getInputStream();
+       if(in!=null){ try(InputStream is=in; ByteArrayOutputStream bos=new ByteArrayOutputStream()){
+         byte[] buf=new byte[8192]; int n; while((n=is.read(buf))>0) bos.write(buf,0,n);
+         text=bos.toString("UTF-8"); } }
+       c.disconnect();
+     }catch(Exception e){ text="{\"ok\":false,\"error\":\""+String.valueOf(e.getMessage()).replace("\"","'")+"\"}"; }
+     final int st=status; final String tx=text;
+     js("window.wsNativeResult&&wsNativeResult("+id+","+st+",'"+esc(tx)+"')");
+   }).start();
+  }
+ }
  protected void onResume(){ super.onResume();
    if(pendingUpdateUrl!=null && (Build.VERSION.SDK_INT<26 || getPackageManager().canRequestPackageInstalls())){
      String u=pendingUpdateUrl; pendingUpdateUrl=null; startUpdate(u); } }
@@ -117,7 +141,7 @@ public class MainActivity extends Activity {
   s.setAllowUniversalAccessFromFileURLs(true);
   s.setLoadWithOverviewMode(true); s.setUseWideViewPort(true); s.setBuiltInZoomControls(false);
   w.setWebViewClient(new WebViewClient()); w.setWebChromeClient(new WebChromeClient());
-  w.addJavascriptInterface(new B1Bridge(),"AndroidB1"); w.addJavascriptInterface(new UpdateBridge(),"AndroidUpdate");
+  w.addJavascriptInterface(new B1Bridge(),"AndroidB1"); w.addJavascriptInterface(new UpdateBridge(),"AndroidUpdate"); w.addJavascriptInterface(new HttpBridge(),"AndroidHttp");
   setContentView(w);
   try{ w.loadUrl("file:///android_asset/index.html"); }
   catch(Exception e){ w.loadData("<body style='background:#0b0d10;color:#fff'>load error</body>","text/html","utf-8"); }

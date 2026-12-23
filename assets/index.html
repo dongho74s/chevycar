@@ -134,7 +134,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .seat.rear svg.seatico{width:74px;height:52px}
 .trip.route{cursor:pointer;border-radius:12px;padding:12px 8px}.trip.route:active{background:#1d232c}.trip.route.sel{background:#241a12;outline:1px solid #ff7a1a}.trip.route .play{flex:0 0 auto;color:#ff7a1a;font-weight:800;font-size:13px;white-space:nowrap}.trip.route.sel .play{color:#ffb020}
 </style></head><body><div class="wrap">
-<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v4.0</div>
+<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v4.1</div>
 <div class="toprow"><span>내 트레일블레이저</span><span class="conn" id="conn">○ 콤마 연결 확인 중</span></div>
 <h1 id="state">잠겨 있어요</h1>
 <div class="substate" id="subState">콤마 연결되면 실제 상태가 떠요</div>
@@ -297,6 +297,12 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="setrow"><div><b id="b1State">연결 안 됨</b><small id="b1Detail">B1 모듈을 찾아 연결해요. 실기기 확인 전이에요.</small></div></div>
 <div class="btnrow" style="margin-top:8px"><button class="smallbtn" id="b1Scan">B1 찾기</button><button class="smallbtn" id="b1Disc">연결 끊기</button></div>
 <div id="b1List" style="margin-top:8px"></div></div>
+<div class="card"><h2>웹당근 설정</h2>
+<p class="sub" style="margin:4px 2px 8px">콤마에 연결되면 웹당근 설정 전체를 불러와요. 바꾸면 바로 콤마에 저장돼요. 주행 중에는 조향·제동 설정을 바꾸지 마세요.</p>
+<input id="wsSearch" style="width:100%;box-sizing:border-box;padding:12px;border-radius:11px;border:1px solid #2a333f;background:#0b0d10;color:#fff;font-size:15px" placeholder="설정 검색 (예: 자동추월, KpV, HUD)">
+<div class="btnrow" style="margin-top:8px"><select id="wsGroup" style="flex:1;min-width:0;padding:11px;border-radius:11px;border:1px solid #2a333f;background:#0b0d10;color:#fff;font-size:14px"><option value="">전체 그룹</option></select><button class="smallbtn" id="wsLoad">불러오기</button></div>
+<p class="sub" id="wsStatus" style="margin:8px 2px 2px">설정 탭을 열면 자동으로 불러와요.</p>
+<div id="wsList"></div></div>
 <div class="card"><h2>차량 설정</h2>
 <div class="setrow"><div><b>자동추월</b><small>앞차가 느릴 때 자동으로 추월해요. 지금은 꺼짐 상태예요.</small></div><button class="tgl" data-set="자동추월" aria-label="자동추월"><i></i></button></div>
 <div class="setrow"><div><b>측후방 표시</b><small>옆·뒤에 차가 있으면 화면에 빨갛게 표시해요.</small></div><button class="tgl on" data-set="측후방 표시" aria-label="측후방 표시"><i></i></button></div>
@@ -316,7 +322,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="setrow"><div><b>타이어 공기압 알림</b><small>공기압이 낮으면 알려줘요.</small></div><button class="tgl on" data-set="타이어 공기압 알림" aria-label="타이어 공기압 알림"><i></i></button></div>
 <div class="setrow"><div><b>주행 종료 알림</b><small>주행이 끝나면 로그 요약을 보내줘요.</small></div><button class="tgl" data-set="주행 종료 알림" aria-label="주행 종료 알림"><i></i></button></div>
 <p class="sub" style="margin:8px 2px 2px">미리보기라 설정은 저장되지 않아요. 실제 연결 후 콤마 설정과 동기화돼요.</p></div>
-<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 4.0</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
+<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 4.1</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
 </section>
 </div>
 <nav class="tabs"><button class="on" data-p="p-car">차</button><button data-p="p-map">지도</button><button data-p="p-log">기록</button><button data-p="p-set">설정</button></nav>
@@ -1183,7 +1189,7 @@ $('#replayNext').onclick=()=>replayJump(replayIdx+1);
 $('#replayVid').onerror=()=>{$('#replayMsg').textContent='영상을 불러오지 못했어요. 콤마 연결을 확인하고 다시 골라주세요.'};
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='4.0';
+const APP_VER='4.1';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
@@ -1205,4 +1211,173 @@ window.b1Status=function(st,detail){var e=document.getElementById('b1State'),d=d
 window.b1Device=function(name,addr,rssi){var list=document.getElementById('b1List');if(!list)return;if(document.getElementById('b1-'+addr.replace(/:/g,'')))return;var b=document.createElement('button');b.className='smallbtn';b.id='b1-'+addr.replace(/:/g,'');b.style.cssText='display:block;width:100%;margin:6px 0;text-align:left';b.textContent=(name||'이름 없음')+' · '+addr+' · '+rssi+'dBm';b.onclick=function(){if(window.AndroidB1)AndroidB1.connect(addr);};list.appendChild(b);};
 document.getElementById('b1Scan').onclick=function(){document.getElementById('b1List').innerHTML='';if(window.AndroidB1)AndroidB1.scan();else window.b1Status('앱에서만 돼요','브라우저 미리보기에서는 블루투스를 쓸 수 없어요.');};
 document.getElementById('b1Disc').onclick=function(){if(window.AndroidB1)AndroidB1.disconnect();};
+
+// ---- 웹당근 설정 (콤마 /api/settings/snapshot + /api/param_set) ----
+let wsItems=[],wsValues={},wsGroups=[],wsLoaded=false,wsLoading=false,wsSeq=0;const wsPending={};
+window.wsNativeResult=(id,status,text)=>{const p=wsPending[id];if(!p)return;delete wsPending[id];p({status,text})};
+function wsEsc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function wsStatus(t){const e=$('#wsStatus');if(e)e.textContent=t}
+function wsDisplayUnit(it){return {speedKph:'km/h',distanceCm:'cm',timeSec:'s',timeMs:'ms',timeMin:'min',percent:'%',degree:'deg'}[it.display_unit]||''}
+function wsOptionValues(it){
+ if(it.name==='SoundLanguageSetting')return ['auto','en','ko','zh-CHS'];
+ if(Array.isArray(it.values)&&it.values.length)return it.values;
+ const labels=it.options&&it.options.ko;
+ if(Array.isArray(labels))return labels.map((_,i)=>(Number(it.min)||0)+i);
+ const out=[];for(let v=Number(it.min);v<=Number(it.max);v++)out.push(v);return out;
+}
+function wsOptionLabel(it,v){
+ if(it.name==='SoundLanguageSetting')return {auto:'자동',en:'English',ko:'한국어','zh-CHS':'中文'}[v]||String(v);
+ const labels=it.options&&it.options.ko;
+ if(Array.isArray(labels)){
+  const idx=Array.isArray(it.values)?it.values.findIndex(x=>Number(x)===Number(v)):Number(v)-(Number(it.min)||0);
+  if(labels[idx]!=null)return labels[idx];
+ }
+ return String(v)+wsDisplayUnit(it);
+}
+function wsFmt(it,v){
+ if(v==null||v==='')return '-';
+ if(it.control==='select'||it.options)return wsOptionLabel(it,v);
+ if(it.auto_value!==undefined&&Number(v)===Number(it.auto_value))return '자동';
+ const n=Number(v);if(!Number.isFinite(n))return String(v);
+ const dec=Number(it.display_decimals);
+ const t=(Number.isInteger(dec)&&dec>0)?n.toFixed(dec):String(Math.round(n*1000000)/1000000);
+ return t+wsDisplayUnit(it);
+}
+async function wsPostParam(name,value){
+ const body=JSON.stringify({name,value,source:'chevycar_app'});
+ if(window.AndroidHttp&&AndroidHttp.postJson){
+  const id=++wsSeq;
+  const r=await new Promise((res,rej)=>{wsPending[id]=res;setTimeout(()=>{if(wsPending[id]){delete wsPending[id];rej(new Error('시간 초과'))}},10000);
+   AndroidHttp.postJson(commaBase+'/api/param_set',body,id)});
+  let j={};try{j=JSON.parse(r.text||'{}')}catch(e){}
+  if(r.status<200||r.status>=300||j.ok===false)throw new Error(j.error||('HTTP '+r.status));
+  return j;
+ }
+ const r=await fetch(commaBase+'/api/param_set',{method:'POST',headers:{'Content-Type':'application/json'},body});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok||j.ok===false)throw new Error(j.error||('HTTP '+r.status));
+ return j;
+}
+async function wsSet(it,newVal,refresh,ctl){
+ const old=wsValues[it.name];
+ if(it.risk==='high'&&!confirm((it.title||it.name)+'\n주의가 필요한 설정이에요. '+wsFmt(it,old)+' → '+wsFmt(it,newVal)+' 로 바꿀까요?')){refresh(old);return}
+ if(ctl)ctl.querySelectorAll('button,select').forEach(e=>e.disabled=true);
+ wsStatus((it.title||it.name)+' 저장 중…');
+ try{
+  const j=await wsPostParam(it.name,newVal);
+  wsValues[it.name]=(j.value!==undefined?j.value:newVal);
+  refresh(wsValues[it.name]);
+  wsStatus((it.title||it.name)+' → '+wsFmt(it,wsValues[it.name])+' 저장됐어요.');
+ }catch(e){
+  refresh(old);
+  wsStatus('저장하지 못했어요: '+(e&&e.message?e.message:e));
+ }finally{
+  if(ctl)ctl.querySelectorAll('button,select').forEach(e=>e.disabled=false);
+ }
+}
+function wsMakeControl(it){
+ const wrap=document.createElement('div');
+ wrap.style.cssText='display:flex;align-items:center;gap:6px;flex:0 0 auto';
+ const cur=()=>wsValues[it.name];
+ const isToggle=it.control==='toggle'||(it.control!=='select'&&Number(it.min)===0&&Number(it.max)===1);
+ if(isToggle){
+  const b=document.createElement('button');b.className='tgl';b.setAttribute('aria-label',it.title||it.name);b.innerHTML='<i></i>';
+  const refresh=v=>b.classList.toggle('on',Number(v)===1);
+  b.onclick=()=>wsSet(it,Number(cur())===1?0:1,refresh,wrap);
+  wrap.appendChild(b);refresh(cur());return wrap;
+ }
+ const range=Number(it.max)-Number(it.min);
+ if(it.control==='select'||it.options||(Number.isInteger(Number(it.min))&&Number.isInteger(Number(it.max))&&range>=2&&range<=7)){
+  const sel=document.createElement('select');
+  sel.style.cssText='max-width:190px;padding:10px;border-radius:11px;border:1px solid #2a333f;background:#0b0d10;color:#fff;font-size:14px';
+  wsOptionValues(it).forEach(v=>{const o=document.createElement('option');o.value=String(v);o.textContent=wsOptionLabel(it,v);sel.appendChild(o)});
+  const refresh=v=>{sel.value=String(v)};
+  sel.onchange=()=>{const v=it.name==='SoundLanguageSetting'?sel.value:Number(sel.value);wsSet(it,v,refresh,wrap)};
+  wrap.appendChild(sel);refresh(cur());return wrap;
+ }
+ // 숫자 스테퍼: − 값 + , 배율 버튼
+ const unit=Number(it.unit)>0?Number(it.unit):1;
+ const base=unit<1?unit:1;
+ const mults=[1,2,5,10,50,100];
+ let mult=Number(localStorage.getItem('chevycar_ws_mult_'+it.name))||1;
+ if(!mults.includes(mult))mult=1;
+ const minus=document.createElement('button');minus.className='smallbtn';minus.textContent='−';minus.style.minWidth='42px';
+ const val=document.createElement('button');val.className='smallbtn';val.style.cssText='min-width:74px;background:#22272f;color:#fff;font-weight:700';
+ const plus=document.createElement('button');plus.className='smallbtn';plus.textContent='+';plus.style.minWidth='42px';
+ const multBtn=document.createElement('button');multBtn.className='smallbtn';multBtn.style.cssText='background:#22272f;color:#9aa3ad';
+ const refresh=v=>{val.textContent=wsFmt(it,v);multBtn.textContent='×'+mult};
+ const clamp=v=>{let n=Number(v);if(Number.isFinite(Number(it.min)))n=Math.max(Number(it.min),n);if(Number.isFinite(Number(it.max)))n=Math.min(Number(it.max),n);return Math.round(n*1000000)/1000000};
+ minus.onclick=()=>wsSet(it,clamp((Number(cur())||0)-base*mult),refresh,wrap);
+ plus.onclick=()=>wsSet(it,clamp((Number(cur())||0)+base*mult),refresh,wrap);
+ multBtn.onclick=()=>{mult=mults[(mults.indexOf(mult)+1)%mults.length];localStorage.setItem('chevycar_ws_mult_'+it.name,String(mult));refresh(cur())};
+ val.onclick=()=>{
+  const t=prompt((it.title||it.name)+'\n범위 '+wsFmt(it,it.min)+' ~ '+wsFmt(it,it.max)+' · 기본값 '+wsFmt(it,it.default),String(cur()??''));
+  if(t==null||t.trim()==='')return;
+  const n=Number(t);if(!Number.isFinite(n)){wsStatus('숫자로 넣어주세요.');return}
+  wsSet(it,clamp(n),refresh,wrap);
+ };
+ wrap.append(minus,val,plus,multBtn);refresh(cur());return wrap;
+}
+function wsRender(){
+ const list=$('#wsList');if(!list)return;
+ const q=($('#wsSearch').value||'').trim().toLowerCase();
+ const gf=$('#wsGroup').value||'';
+ list.innerHTML='';
+ let shown=0;
+ wsGroups.forEach(g=>{
+  if(gf&&g!==gf)return;
+  const items=wsItems.filter(it=>it._group===g&&(!q||(it.title||'').toLowerCase().includes(q)||it.name.toLowerCase().includes(q)||(it.descr||'').toLowerCase().includes(q)));
+  if(!items.length)return;
+  const h=document.createElement('div');
+  h.style.cssText='margin:16px 2px 2px;font-weight:800;color:#ffb37a';
+  h.textContent=g+' ('+items.length+')';
+  list.appendChild(h);
+  items.forEach(it=>{
+   shown++;
+   const row=document.createElement('div');row.className='setrow';row.style.alignItems='flex-start';
+   const left=document.createElement('div');left.style.cssText='flex:1;min-width:0';
+   const meta=[];
+   if(it.min!=null&&it.max!=null)meta.push(wsFmt(it,it.min)+' ~ '+wsFmt(it,it.max));
+   if(it.default!=null)meta.push('기본 '+wsFmt(it,it.default));
+   left.innerHTML='<b>'+wsEsc(it.title||it.name)+'</b>'+(it.risk==='high'?' <span style="color:#ff6b6b;font-size:12px">주의</span>':'')
+    +'<small>'+wsEsc(it.name)+(meta.length?' · '+wsEsc(meta.join(' · ')):'')+'</small>'
+    +(it.descr?'<details style="margin-top:4px"><summary style="color:#9aa3ad;font-size:12px">설명</summary><p class="sub" style="margin:4px 0 0;white-space:pre-wrap">'+wsEsc(it.descr)+'</p></details>':'');
+   row.append(left,wsMakeControl(it));
+   list.appendChild(row);
+  });
+ });
+ if(wsLoaded&&!shown)list.innerHTML='<p class="sub" style="margin:10px 2px">찾는 설정이 없어요.</p>';
+}
+async function wsLoad(force){
+ if(wsLoading)return;
+ if(wsLoaded&&!force){wsRender();return}
+ wsLoading=true;wsStatus('웹당근 설정 불러오는 중…');
+ try{
+  const r=await fetchT(commaBase+'/api/settings/snapshot',20000);
+  const j=await r.json();
+  const cat=j.settings||j;
+  const byGroup=cat.items_by_group||{};
+  wsValues=j.values||{};
+  wsGroups=(cat.groups||[]).map(g=>g.group).filter(g=>byGroup[g]&&byGroup[g].length);
+  Object.keys(byGroup).forEach(g=>{if(!wsGroups.includes(g)&&byGroup[g].length)wsGroups.push(g)});
+  const seen=new Set();wsItems=[];
+  wsGroups.forEach(g=>(byGroup[g]||[]).forEach(it=>{
+   if(!it||!it.name||seen.has(it.name))return;seen.add(it.name);
+   wsItems.push(Object.assign({},it,{_group:g}));
+   if(wsValues[it.name]===undefined)wsValues[it.name]=it.default;
+  }));
+  if(!wsItems.length)throw new Error('설정 목록이 비어 있어요');
+  const sel=$('#wsGroup');const prev=sel.value;
+  sel.innerHTML='<option value="">전체 그룹</option>'+wsGroups.map(g=>'<option value="'+wsEsc(g)+'">'+wsEsc(g)+'</option>').join('');
+  sel.value=wsGroups.includes(prev)?prev:'';
+  wsLoaded=true;wsRender();
+  wsStatus('설정 '+wsItems.length+'개 불러왔어요. 바꾸면 바로 콤마에 저장돼요.');
+ }catch(e){
+  wsStatus('불러오지 못했어요. 콤마가 켜져 있고 주소가 맞는지 확인하고 다시 눌러주세요.');
+ }finally{wsLoading=false}
+}
+$('#wsLoad').onclick=()=>wsLoad(true);
+$('#wsSearch').oninput=()=>wsRender();
+$('#wsGroup').onchange=()=>wsRender();
+document.querySelector('[data-p="p-set"]').addEventListener('click',()=>wsLoad(false));
 </script></body></html>
