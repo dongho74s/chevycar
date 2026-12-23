@@ -94,6 +94,8 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .hbtn.on{background:#ff7a1a}.hval{min-width:58px;text-align:center;font-size:15px;font-weight:800}.hval small{font-size:11px;color:#9aa3ad}
 .hgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.hgrid button{padding:8px 4px;border-radius:10px;font-size:12px;background:#22272f}
 .hgrid button.on{background:#ff7a1a}.dots{letter-spacing:2px;color:#ffb020;font-size:11px}
+.hico{width:15px;height:15px;display:inline-block;vertical-align:-3px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hico .f{fill:currentColor;stroke:none}.hlabel .hico{color:#ffb020}.hgrid button.on .dots{color:#fff}
 .trip.route{cursor:pointer;border-radius:12px;padding:12px 8px}.trip.route:active{background:#1d232c}.trip.route.sel{background:#241a12;outline:1px solid #ff7a1a}.trip.route .play{flex:0 0 auto;color:#ff7a1a;font-weight:800;font-size:13px;white-space:nowrap}.trip.route.sel .play{color:#ffb020}
 </style></head><body><div class="wrap">
 <div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v3.4</div>
@@ -169,14 +171,14 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="stat"><small>기어</small><b id="gear">-</b><span class="sub2" id="powerMode">전원 확인 중</span></div></div>
 
 <div class="card hvac"><div class="hrow" style="border:0;padding-top:0"><h2>공조 · 시트</h2><span class="note">조절 시뮬레이션</span></div>
-<div class="hrow"><div class="hlabel">설정 온도<small>실내 21.5°C 예시</small></div><div class="hctl"><button class="hbtn" data-h="temp-">−</button><div class="hval"><span id="hTemp">22.0</span><small>°C</small></div><button class="hbtn" data-h="temp+">+</button></div></div>
-<div class="hrow"><div class="hlabel">송풍</div><div class="hctl"><button class="hbtn" data-h="fan-">−</button><div class="hval"><span id="hFan">4</span><small> / 8단</small></div><button class="hbtn" data-h="fan+">+</button></div></div>
+<div class="hrow"><div class="hlabel"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0Z"/><circle class="f" cx="12" cy="17.5" r="2"/></svg>설정 온도<small>실내 21.5°C 예시</small></div><div class="hctl"><button class="hbtn" data-h="temp-">−</button><div class="hval"><span id="hTemp">22.0</span><small>°C</small></div><button class="hbtn" data-h="temp+">+</button></div></div>
+<div class="hrow"><div class="hlabel"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1.6"/><path d="M12 10.5C10 7 10.5 3.8 13 2.5c2 2.2 1.2 5.5-1 8ZM13.5 12c3.5-2 6.7-1.5 8 1-2.2 2-5.5 1.2-8-1ZM12 13.5c2 3.5 1.5 6.7-1 8-2-2.2-1.2-5.5 1-8ZM10.5 12c-3.5 2-6.7 1.5-8-1 2.2-2 5.5-1.2 8 1Z"/></svg>송풍</div><div class="hctl"><button class="hbtn" data-h="fan-">−</button><div class="hval"><span id="hFan">4</span><small> / 8단</small></div><button class="hbtn" data-h="fan+">+</button></div></div>
 <div class="hgrid">
-<button data-h="auto" class="on">AUTO</button><button data-h="ac">A/C</button>
-<button data-h="mode">바람 · 얼굴+발</button><button data-h="frontDef">앞유리 김서림</button>
-<button data-h="rearDef">뒷유리 열선</button><button data-h="wheel">핸들 열선</button>
-<button data-h="dHeat">운전석 열선 <span class="dots" id="dHeatDots">●●○</span></button><button data-h="dCool">운전석 통풍 <span class="dots" id="dCoolDots">○○○</span></button>
-<button data-h="pHeat">조수석 열선 <span class="dots" id="pHeatDots">○○○</span></button><button data-h="pCool">조수석 통풍 <span class="dots" id="pCoolDots">●●○</span></button>
+<button data-h="auto" class="on"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20.5 3v4h-4"/></svg>AUTO</button><button data-h="ac"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M4 6l16 12M20 6L4 18M12 2l-2.5 2.5M12 2l2.5 2.5M12 22l-2.5-2.5M12 22l2.5-2.5"/></svg>A/C</button>
+<button data-h="mode"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h9a3 3 0 1 0-3-3M2 12h13a3 3 0 1 1-3 3M4 16h6"/></svg><span id="hModeLabel">바람 · 얼굴+발</span></button><button data-h="frontDef"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 6.5 6a2 2 0 0 1 2-1.6h7a2 2 0 0 1 2 1.6L20 19"/><path d="M8.5 15c1-2.5 2-3.5 3.5-3.5S14.5 12.5 15.5 15M12 8.5v1.5"/></svg>앞유리 김서림</button>
+<button data-h="rearDef"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 15c.8-2 1.6-2.8 4-2.8s3.2.8 4 2.8M12 9v1.2"/></svg>뒷유리 열선</button><button data-h="wheel"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/><path d="M3.4 10h6M14.6 10h6M12 14.6V21"/></svg>핸들 열선</button>
+<button data-h="dHeat"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5c-1.2 1.8 1.2 2.7 0 4.5M12 5c-1.2 1.8 1.2 2.7 0 4.5M16 5c-1.2 1.8 1.2 2.7 0 4.5"/><path d="M6 13v4a2 2 0 0 0 2 2h11M4 21h16"/></svg>운전석 열선 <span class="dots" id="dHeatDots">●●○</span></button><button data-h="dCool"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10V4M5.8 6 8 3.8 10.2 6M16 10V4M13.8 6 16 3.8 18.2 6"/><path d="M6 13v4a2 2 0 0 0 2 2h11M4 21h16"/></svg>운전석 통풍 <span class="dots" id="dCoolDots">○○○</span></button>
+<button data-h="pHeat"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5c-1.2 1.8 1.2 2.7 0 4.5M12 5c-1.2 1.8 1.2 2.7 0 4.5M16 5c-1.2 1.8 1.2 2.7 0 4.5"/><path d="M6 13v4a2 2 0 0 0 2 2h11M4 21h16"/></svg>조수석 열선 <span class="dots" id="pHeatDots">○○○</span></button><button data-h="pCool"><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10V4M5.8 6 8 3.8 10.2 6M16 10V4M13.8 6 16 3.8 18.2 6"/><path d="M6 13v4a2 2 0 0 0 2 2h11M4 21h16"/></svg>조수석 통풍 <span class="dots" id="pCoolDots">●●○</span></button>
 </div><div class="simnote">버튼은 화면에서만 바뀌어요 · 실제 차 공조는 B1 송신 연결 후예요</div></div>
 <div class="card"><h2>최근 변화</h2><div class="hist" id="hist"></div></div>
 </section>
@@ -319,7 +321,7 @@ function renderHvac(){
  $('#hTemp').textContent=hvac.temp.toFixed(1);$('#hFan').textContent=hvac.fan;
  const on={auto:hvac.auto,ac:hvac.ac,frontDef:hvac.frontDef,rearDef:hvac.rearDef,wheel:hvac.wheel};
  Object.entries(on).forEach(([k,v])=>document.querySelector(`[data-h="${k}"]`).classList.toggle('on',v));
- document.querySelector('[data-h="mode"]').textContent='바람 · '+hModes[hvac.mode];
+ $('#hModeLabel').textContent='바람 · '+hModes[hvac.mode];
  [['dHeat',hvac.dHeat],['dCool',hvac.dCool],['pHeat',hvac.pHeat],['pCool',hvac.pCool]].forEach(([k,v])=>{
   document.querySelector(`[data-h="${k}"]`).classList.toggle('on',v>0);$('#'+k+'Dots').textContent=hDots(v);});
 }
