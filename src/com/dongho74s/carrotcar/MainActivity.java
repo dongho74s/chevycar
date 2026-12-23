@@ -1,10 +1,10 @@
 package com.dongho74s.carrotcar;
 import android.app.Activity; import android.os.*; import android.webkit.*; import android.view.KeyEvent; import android.graphics.Color;
 import android.bluetooth.*; import android.bluetooth.le.*; import android.content.*; import android.content.pm.PackageManager;
-import java.util.*;
+import java.util.*; import java.io.*; import java.net.*; import android.net.Uri; import android.provider.Settings;
 public class MainActivity extends Activity {
  WebView w; BluetoothAdapter adapter; BluetoothLeScanner scanner; BluetoothGatt gatt; boolean scanning=false;
- Handler handler=new Handler(Looper.getMainLooper());
+ Handler handler=new Handler(Looper.getMainLooper()); String pendingUpdateUrl=null; boolean downloading=false;
  void js(String code){ handler.post(()->{ if(w!=null) w.evaluateJavascript(code,null); }); }
  String esc(String s){ return s==null?"":s.replace("\\","\\\\").replace("'","\\'"); }
  void status(String st,String detail){ js("window.b1Status&&b1Status('"+esc(st)+"','"+esc(detail)+"')"); }
@@ -68,6 +68,48 @@ public class MainActivity extends Activity {
    status("B1 연결됨","서비스 "+n+"개를 찾았어요. 실기기 확인 전이에요.");
   }
  };
+
+ void updateJs(String st,int pct){ js("window.updateStatus&&updateStatus('"+esc(st)+"',"+pct+")"); }
+ void startUpdate(String url){
+   if(downloading) return;
+   if(Build.VERSION.SDK_INT>=26 && !getPackageManager().canRequestPackageInstalls()){
+     pendingUpdateUrl=url;
+     updateJs("설치 허용이 필요해요. 설정에서 이 앱의 설치를 허용하고 돌아오면 바로 이어서 받아요.",-1);
+     try{ startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:"+getPackageName()))); }catch(Exception e){ updateJs("설정 화면을 열지 못했어요.",-2); }
+     return;
+   }
+   downloading=true; updateJs("새 버전을 받고 있어요… 0%",0);
+   new Thread(()->{
+     try{
+       File out=new File(getCacheDir(),"update.apk");
+       URL u=new URL(url); HttpURLConnection c=null;
+       for(int i=0;i<6;i++){ c=(HttpURLConnection)u.openConnection(); c.setInstanceFollowRedirects(false); c.setConnectTimeout(15000); c.setReadTimeout(30000); int code=c.getResponseCode();
+         if(code>=300&&code<400){ String loc=c.getHeaderField("Location"); c.disconnect(); u=new URL(u,loc); continue; } break; }
+       long total=c.getContentLengthLong();
+       try(InputStream in=c.getInputStream(); FileOutputStream fos=new FileOutputStream(out)){
+         byte[] buf=new byte[65536]; long done=0; int n,last=-1;
+         while((n=in.read(buf))>0){ fos.write(buf,0,n); done+=n;
+           int pct=total>0?(int)(done*100/total):-1;
+           if(pct!=last){ last=pct; updateJs("새 버전을 받고 있어요… "+(pct>=0?pct+"%":(done/1048576)+"MB"),pct); } }
+       }
+       downloading=false;
+       handler.post(()->{
+         updateJs("받았어요. 설치 화면을 열게요. 설치 버튼만 눌러주세요.",100);
+         Uri uri=Uri.parse("content://com.dongho74s.carrotcar.apkprovider/update.apk");
+         Intent it=new Intent(Intent.ACTION_VIEW);
+         it.setDataAndType(uri,"application/vnd.android.package-archive");
+         it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK);
+         try{ startActivity(it); }catch(Exception e){ updateJs("설치 화면을 열지 못했어요: "+e.getMessage(),-2); }
+       });
+     }catch(Exception e){ downloading=false; updateJs("받지 못했어요. 인터넷을 확인하고 다시 눌러주세요.",-2); }
+   }).start();
+ }
+ public class UpdateBridge {
+  @JavascriptInterface public void download(String url){ handler.post(()->startUpdate(url)); }
+ }
+ protected void onResume(){ super.onResume();
+   if(pendingUpdateUrl!=null && (Build.VERSION.SDK_INT<26 || getPackageManager().canRequestPackageInstalls())){
+     String u=pendingUpdateUrl; pendingUpdateUrl=null; startUpdate(u); } }
  protected void onCreate(Bundle b){ super.onCreate(b);
   w=new WebView(this); w.setBackgroundColor(Color.rgb(11,13,16));
   WebSettings s=w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
@@ -75,7 +117,7 @@ public class MainActivity extends Activity {
   s.setAllowUniversalAccessFromFileURLs(true);
   s.setLoadWithOverviewMode(true); s.setUseWideViewPort(true); s.setBuiltInZoomControls(false);
   w.setWebViewClient(new WebViewClient()); w.setWebChromeClient(new WebChromeClient());
-  w.addJavascriptInterface(new B1Bridge(),"AndroidB1");
+  w.addJavascriptInterface(new B1Bridge(),"AndroidB1"); w.addJavascriptInterface(new UpdateBridge(),"AndroidUpdate");
   setContentView(w);
   try{ w.loadUrl("file:///android_asset/index.html"); }
   catch(Exception e){ w.loadData("<body style='background:#0b0d10;color:#fff'>load error</body>","text/html","utf-8"); }

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.dongho74s.carrotcar" android:versionCode="28" android:versionName="3.7">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.dongho74s.carrotcar" android:versionCode="29" android:versionName="3.8">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
 <uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
 <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
 <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
 <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30"/>
@@ -12,4 +13,6 @@
 <application android:label="ChevyCar" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.NoActionBar" android:usesCleartextTraffic="true">
 <activity android:name="com.dongho74s.carrotcar.MainActivity" android:hardwareAccelerated="true" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-</activity></application></manifest>
+</activity>
+<provider android:name="com.dongho74s.carrotcar.ApkProvider" android:authorities="com.dongho74s.carrotcar.apkprovider" android:exported="false" android:grantUriPermissions="true"/>
+</application></manifest>
