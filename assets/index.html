@@ -132,9 +132,29 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .seatico .ln.on{opacity:1;filter:drop-shadow(0 0 3px currentColor)}
 .seatico.heat{color:#ff7a1a}.seatico.cool{color:#35c4ff}
 .seat.rear svg.seatico{width:74px;height:52px}
+/* 사이드미러 v4.3 */
+.mirror{padding:14px}.mirror h2{font-size:20px;margin:0}.mirror .mhead{display:flex;justify-content:space-between;align-items:center}
+.mstate{background:#22272f;color:#9aa3ad;border:1px solid #2c333c;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:800}
+.mstate.folded{background:#3a2408;color:#ffb020;border-color:#4a3410}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #242a31}
+.mrow b{font-size:15px}.mrow small{display:block;color:#9aa3ad;font-size:12px;margin-top:2px}
+.mtog{flex:0 0 auto;width:56px;height:32px;border-radius:99px;background:#2c333c;position:relative;padding:0}
+.mtog i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#9aa3ad;transition:left .2s,background .2s}
+.mtog.on{background:#ff7a1a}.mtog.on i{left:27px;background:#fff}
+.mside{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+.mside button{padding:11px 2px;border-radius:12px;background:#22272f;font-size:14px;font-weight:800;color:#9aa3ad}
+.mside button.on{background:#ff7a1a;color:#fff}
+.mpad{display:grid;grid-template-columns:repeat(3,64px);gap:7px;justify-content:center;margin-top:12px}
+.mpad button{height:52px;border-radius:14px;background:#22272f;font-size:20px;font-weight:800}
+.mpad button:active{background:#ff7a1a}
+.mpad .mcenter{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#12161c;border:1px solid #242a31;border-radius:14px;font-size:12px;color:#9aa3ad;text-align:center}
+.mpad .mcenter b{color:#fff;font-size:14px}
+.mfold{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+.mfold button{padding:11px 2px;border-radius:12px;background:#22272f;font-size:14px;font-weight:800}
+.mfold button.on{background:#ff7a1a;color:#fff}
 .trip.route{cursor:pointer;border-radius:12px;padding:12px 8px}.trip.route:active{background:#1d232c}.trip.route.sel{background:#241a12;outline:1px solid #ff7a1a}.trip.route .play{flex:0 0 auto;color:#ff7a1a;font-weight:800;font-size:13px;white-space:nowrap}.trip.route.sel .play{color:#ffb020}
 </style></head><body><div class="wrap">
-<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v4.2</div>
+<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v4.3</div>
 <div class="toprow"><span>내 트레일블레이저</span><span class="conn" id="conn">○ 콤마 연결 확인 중</span></div>
 <h1 id="state">잠겨 있어요</h1>
 <div class="substate" id="subState">콤마 연결되면 실제 상태가 떠요</div>
@@ -229,6 +249,17 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="seat rear"><h3>뒷자리 오른쪽</h3><div class="icons"><div class="ico heat" data-h="rRHeat" title="열선"><svg class="seatico heat" viewBox="0 0 90 62"><rect class="frame" x="18" y="6" width="54" height="38" rx="12"/><path class="ln ln1" data-ln="rRHeat-1" d="M32 14c-4 6 4 8 0 14"/><path class="ln ln2" data-ln="rRHeat-2" d="M45 14c-4 6 4 8 0 14"/><path class="ln ln3" data-ln="rRHeat-3" d="M58 14c-4 6 4 8 0 14"/><rect class="frame" x="10" y="48" width="70" height="8" rx="4"/></svg><small>열선</small></div></div><div class="pills"><button class="heat" data-h="rRHeat" id="rRHeatPill">열선 꺼짐</button></div></div>
 </div>
 <div class="simnote">시뮬레이션 · 실제 값은 B1 연결 후</div></div>
+<div class="card mirror"><div class="mhead"><h2>사이드미러</h2><span class="mstate" id="mirrorState">펴짐</span></div>
+<div class="mrow"><div><b>락폴딩</b><small>잠그면 접고, 풀면 펴요</small></div><button class="mtog" id="lockFoldTog" aria-label="락폴딩"><i></i></button></div>
+<div class="mrow"><div><b>후진 시 미러 내림</b><small>후진하면 양쪽 미러가 아래로 내려가요</small></div><button class="mtog" id="revDownTog" aria-label="후진 시 미러 내림"><i></i></button></div>
+<div class="mside"><button id="mirrorDriver" class="on">운전석 미러</button><button id="mirrorPassenger">조수석 미러</button></div>
+<div class="mpad">
+<span></span><button data-mdir="up" aria-label="위">▲</button><span></span>
+<button data-mdir="left" aria-label="왼쪽">◀</button><div class="mcenter"><b id="mirrorSideLabel">운전석</b><span id="mirrorPos">좌우 0 · 상하 0</span></div><button data-mdir="right" aria-label="오른쪽">▶</button>
+<span></span><button data-mdir="down" aria-label="아래">▼</button><span></span>
+</div>
+<div class="mfold"><button id="mirrorFold">미러 접기</button><button id="mirrorUnfold" class="on">미러 펴기</button></div>
+<div class="simnote">시뮬레이션 · 실제 동작은 B1 등록·캡처 후</div></div>
 <div class="card"><h2>최근 변화</h2><div class="hist" id="hist"></div></div>
 </section>
 <section class="page" id="p-map">
@@ -322,7 +353,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="setrow"><div><b>타이어 공기압 알림</b><small>공기압이 낮으면 알려줘요.</small></div><button class="tgl on" data-set="타이어 공기압 알림" aria-label="타이어 공기압 알림"><i></i></button></div>
 <div class="setrow"><div><b>주행 종료 알림</b><small>주행이 끝나면 로그 요약을 보내줘요.</small></div><button class="tgl" data-set="주행 종료 알림" aria-label="주행 종료 알림"><i></i></button></div>
 <p class="sub" style="margin:8px 2px 2px">미리보기라 설정은 저장되지 않아요. 실제 연결 후 콤마 설정과 동기화돼요.</p></div>
-<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 4.2</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
+<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 4.3</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
 </section>
 </div>
 <nav class="tabs"><button class="on" data-p="p-car">차</button><button data-p="p-map">지도</button><button data-p="p-log">기록</button><button data-p="p-set">설정</button></nav>
@@ -393,10 +424,36 @@ $$('[data-h]').forEach(b=>b.onclick=()=>{const k=b.dataset.h;let msg='';
  else if(k==='fan+'){hvac.fan=Math.min(8,hvac.fan+1);hvac.auto=false;msg='송풍 '+hvac.fan+'단'}
  else if(k==='fanCycle'){hvac.fan=(hvac.fan+1)%9;hvac.auto=false;msg='송풍 '+hvac.fan+'단'}
  else if(k==='mode'){hvac.mode=(hvac.mode+1)%hModes.length;hvac.auto=false;msg='바람 방향 '+hModes[hvac.mode]}
- else if(['dHeat','dCool','pHeat','pCool','rLHeat','rRHeat'].includes(k)){hvac[k]=(hvac[k]+1)%4;const nm={dHeat:'운전석 열선',dCool:'운전석 통풍',pHeat:'조수석 열선',pCool:'조수석 통풍',rLHeat:'뒷자리 왼쪽 열선',rRHeat:'뒷자리 오른쪽 열선'}[k];msg=nm+(hvac[k]>0?' '+hvac[k]+'단':' 꺼짐')}
+ else if(['dHeat','dCool','pHeat','pCool','rLHeat','rRHeat'].includes(k)){hvac[k]=(hvac[k]+1)%4;if(hvac[k]>0){const pair={dHeat:'dCool',dCool:'dHeat',pHeat:'pCool',pCool:'pHeat'}[k];if(pair)hvac[pair]=0}const nm={dHeat:'운전석 열선',dCool:'운전석 통풍',pHeat:'조수석 열선',pCool:'조수석 통풍',rLHeat:'뒷자리 왼쪽 열선',rRHeat:'뒷자리 오른쪽 열선'}[k];msg=nm+(hvac[k]>0?' '+hvac[k]+'단':' 꺼짐')}
  else{hvac[k]=!hvac[k];if(k==='auto'&&hvac.auto){hvac.fan=4}msg=b.textContent.trim()+' '+(hvac[k]?'켜짐':'꺼짐')}
  renderHvac();add(msg+' (시뮬레이션)')});
 renderHvac();
+// ---- 사이드미러 (시뮬레이션, 실제 차 미연결) ----
+const mirror={lockFold:false,revDown:false,side:'driver',folded:false,pos:{driver:{x:0,y:0},passenger:{x:0,y:0}}};
+const mirrorSideName={driver:'운전석',passenger:'조수석'};
+function renderMirror(){
+ $('#lockFoldTog').classList.toggle('on',mirror.lockFold);
+ $('#revDownTog').classList.toggle('on',mirror.revDown);
+ $('#mirrorDriver').classList.toggle('on',mirror.side==='driver');
+ $('#mirrorPassenger').classList.toggle('on',mirror.side==='passenger');
+ $('#mirrorSideLabel').textContent=mirrorSideName[mirror.side];
+ const p=mirror.pos[mirror.side];
+ $('#mirrorPos').textContent='좌우 '+p.x+' · 상하 '+p.y;
+ const st=$('#mirrorState');st.textContent=mirror.folded?'접힘':'펴짐';st.classList.toggle('folded',mirror.folded);
+ $('#mirrorFold').classList.toggle('on',mirror.folded);
+ $('#mirrorUnfold').classList.toggle('on',!mirror.folded);
+}
+$('#lockFoldTog').onclick=()=>{mirror.lockFold=!mirror.lockFold;renderMirror();add('락폴딩 '+(mirror.lockFold?'켜짐':'꺼짐')+' (시뮬레이션)')};
+$('#revDownTog').onclick=()=>{mirror.revDown=!mirror.revDown;renderMirror();add('후진 시 미러 내림 '+(mirror.revDown?'켜짐':'꺼짐')+' (시뮬레이션)')};
+$('#mirrorDriver').onclick=()=>{mirror.side='driver';renderMirror()};
+$('#mirrorPassenger').onclick=()=>{mirror.side='passenger';renderMirror()};
+$$('[data-mdir]').forEach(b=>b.onclick=()=>{const d=b.dataset.mdir,p=mirror.pos[mirror.side];
+ if(d==='up')p.y=Math.min(5,p.y+1);else if(d==='down')p.y=Math.max(-5,p.y-1);
+ else if(d==='left')p.x=Math.max(-5,p.x-1);else p.x=Math.min(5,p.x+1);
+ renderMirror();add(mirrorSideName[mirror.side]+' 미러 '+{up:'위',down:'아래',left:'왼쪽',right:'오른쪽'}[d]+' 조절 (시뮬레이션)')});
+$('#mirrorFold').onclick=()=>{mirror.folded=true;renderMirror();add('미러 접기 (시뮬레이션)')};
+$('#mirrorUnfold').onclick=()=>{mirror.folded=false;renderMirror();add('미러 펴기 (시뮬레이션)')};
+renderMirror();
 $$('.tgl').forEach(b=>b.onclick=()=>{const on=b.classList.toggle('on');add(b.dataset.set+' '+(on?'켜짐':'꺼짐')+' (미리보기)')});
 $$('#rsTime button').forEach(b=>b.onclick=()=>{$$('#rsTime button').forEach(x=>x.classList.toggle('on',x===b));add('원격시동 시간 '+b.dataset.v+' (미리보기)')});
 let errOnly=false;
@@ -1189,7 +1246,7 @@ $('#replayNext').onclick=()=>replayJump(replayIdx+1);
 $('#replayVid').onerror=()=>{$('#replayMsg').textContent='영상을 불러오지 못했어요. 콤마 연결을 확인하고 다시 골라주세요.'};
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='4.2';
+const APP_VER='4.3';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
