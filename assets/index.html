@@ -154,7 +154,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .mfold button.on{background:#ff7a1a;color:#fff}
 .trip.route{cursor:pointer;border-radius:12px;padding:12px 8px}.trip.route:active{background:#1d232c}.trip.route.sel{background:#241a12;outline:1px solid #ff7a1a}.trip.route .play{flex:0 0 auto;color:#ff7a1a;font-weight:800;font-size:13px;white-space:nowrap}.trip.route.sel .play{color:#ffb020}
 </style></head><body><div class="wrap">
-<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v4.3</div>
+<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v4.4</div>
 <div class="toprow"><span>내 트레일블레이저</span><span class="conn" id="conn">○ 콤마 연결 확인 중</span></div>
 <h1 id="state">잠겨 있어요</h1>
 <div class="substate" id="subState">콤마 연결되면 실제 상태가 떠요</div>
@@ -225,6 +225,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="stat"><small>누적 주행</small><b id="odo">116,819 km</b></div>
 <div class="stat"><small>엔진</small><b id="engine">확인 중</b><span class="sub2" id="rpm">- rpm</span></div>
 <div class="stat"><small>기어</small><b id="gear">-</b><span class="sub2" id="powerMode">전원 확인 중</span></div></div>
+<div class="sub" id="lastValNote" style="margin:6px 2px 0;display:none">차량 신호가 끊겨 연료·누적 주행·오일 수명은 마지막 값이에요</div>
 
 <div class="card hvac"><div class="hhead"><h2>공조</h2><span class="autopill" id="autoPill">AUTO 켜짐</span></div>
 <div class="htop"><div><div class="gauge"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52" stroke-dasharray="245 327"/><circle class="arc" id="tempArc" cx="60" cy="60" r="52" stroke-dasharray="245 327" stroke-dashoffset="140"/></svg><div class="gcenter"><small>설정 온도</small><b><span id="hTemp">22.0</span>°</b><span class="in">실내 21.5°</span></div></div><div class="gbtns"><button data-h="temp-">−</button><button data-h="temp+">+</button></div></div>
@@ -353,7 +354,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="setrow"><div><b>타이어 공기압 알림</b><small>공기압이 낮으면 알려줘요.</small></div><button class="tgl on" data-set="타이어 공기압 알림" aria-label="타이어 공기압 알림"><i></i></button></div>
 <div class="setrow"><div><b>주행 종료 알림</b><small>주행이 끝나면 로그 요약을 보내줘요.</small></div><button class="tgl" data-set="주행 종료 알림" aria-label="주행 종료 알림"><i></i></button></div>
 <p class="sub" style="margin:8px 2px 2px">미리보기라 설정은 저장되지 않아요. 실제 연결 후 콤마 설정과 동기화돼요.</p></div>
-<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 4.3</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
+<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 4.4</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
 </section>
 </div>
 <nav class="tabs"><button class="on" data-p="p-car">차</button><button data-p="p-map">지도</button><button data-p="p-log">기록</button><button data-p="p-set">설정</button></nav>
@@ -367,31 +368,42 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let locked=true,running=false;const realLamp={front:{on:false,at:0},rear:{on:false,at:0},pedal:{on:false,at:0}};
 function lampFresh(x){return x.on&&Date.now()-x.at<4000}
 function frontLampOn(){return running||lampFresh(realLamp.front)}
-function rearLampOn(){return running||lampFresh(realLamp.rear)||lampFresh(realLamp.pedal)}const open={};const real={rpm:null,gear:null,powerMode:null,outTemp:null,soc:null,at:0};
+function rearLampOn(){return running||lampFresh(realLamp.rear)||lampFresh(realLamp.pedal)}const open={};const realDoors={};const real={rpm:null,gear:null,powerMode:null,outTemp:null,soc:null,at:0,rpmAt:0,gearAt:0,powerAt:0,doorAt:0,tempAt:0,voltAt:0};
+let commaOk=false;const FRESH_MS=10000;
+function isFresh(at){return !!at&&Date.now()-at<FRESH_MS}
+function canFresh(){return isFresh(real.at)}
 function now(){return new Date().toTimeString().slice(0,8)}
 function add(t){const h=`<div><span>${t}</span><time>${now()}</time></div>`;$('#hist').insertAdjacentHTML('afterbegin',h)}
-function engineOn(){return real.rpm!=null&&real.rpm>300}
-function render(){const o=Object.keys(open).filter(k=>open[k]).map(k=>open[k]);
+function engineOn(){return isFresh(real.rpmAt)&&real.rpm!=null&&real.rpm>300}
+function render(){const fresh=canFresh(),doorFresh=isFresh(real.doorAt),rpmFresh=isFresh(real.rpmAt),gearFresh=isFresh(real.gearAt),powerFresh=isFresh(real.powerMode!=null?real.powerAt:0),tempFresh=isFresh(real.tempAt);
+ const o=doorFresh?Object.keys(realDoors).filter(k=>realDoors[k].on).map(k=>realDoors[k].name):[];
  $('#warn').textContent=[...o.map(x=>x+' 열려 있어요'),frontLampOn()?'전조등 켜짐':'',rearLampOn()?'브레이크등 켜짐':''].filter(Boolean).join(' · ');
- $('#state').textContent=o.length?o[0]+' 열려 있어요':(running||engineOn()?'시동 켜져 있어요':(locked?'잠겨 있어요':'잠금 풀려 있어요'));
  const eng=engineOn();
- $('#engine').textContent=real.rpm==null?'확인 중':(eng?'켜짐':'꺼짐');
- $('#rpm').textContent=real.rpm==null?'- rpm':Math.round(real.rpm).toLocaleString('ko-KR')+' rpm';
- $('#gear').textContent=real.gear||'-';
- $('#powerMode').textContent=real.powerMode==null?'전원 확인 중':(real.powerMode===2?'전원 켜짐 (RUN)':'전원 꺼짐');
- $('#outTemp').textContent=real.outTemp==null?'--°C':real.outTemp.toFixed(1).replace(/\.0$/,'')+'°C';
- $('#pillEngine').textContent=real.rpm==null?'엔진 확인 중':(eng?'엔진 켜짐':'엔진 꺼짐');
+ $('#state').textContent=o.length?o[0]+' 열려 있어요':(running||eng?'시동 켜져 있어요':(commaOk&&!fresh?'차량 신호 없음':(rpmFresh?'시동 꺼져 있어요':(locked?'잠겨 있어요':'잠금 풀려 있어요'))));
+ $('#engine').textContent=!rpmFresh?'확인 중':(eng?'켜짐':'꺼짐');
+ $('#rpm').textContent=!rpmFresh?'- rpm':Math.round(real.rpm).toLocaleString('ko-KR')+' rpm';
+ $('#gear').textContent=gearFresh?(real.gear||'-'):'-';
+ $('#powerMode').textContent=!powerFresh?'전원 확인 중':(real.powerMode===2?'전원 켜짐 (RUN)':'전원 꺼짐');
+ $('#outTemp').textContent=!tempFresh||real.outTemp==null?'--°C':real.outTemp.toFixed(1).replace(/\.0$/,'')+'°C';
+ $('#pillEngine').textContent=!rpmFresh?'엔진 확인 중':(eng?'엔진 켜짐':'엔진 꺼짐');
  $('#pillEngine').classList.toggle('on',eng);
- $('#pillGear').textContent='기어 '+(real.gear||'-');
+ $('#pillGear').textContent='기어 '+(gearFresh?(real.gear||'-'):'-');
  $('#pillTemp').textContent='실외 '+$('#outTemp').textContent;
- const fresh=real.at&&Date.now()-real.at<10000;
  $('#pillLive').textContent=fresh?'● 실시간':'실시간 대기';
- $('#pillLive').classList.toggle('on',!!fresh);
- $('#subState').textContent=o.length?'문을 닫아주세요':(eng?'엔진이 켜져 있어요'+(real.gear?' · '+real.gear+'단':''):(real.rpm!=null?'엔진 꺼져 있어요 · '+(locked?'잠겨 있어요':'잠금 풀려 있어요'):'콤마 연결되면 실제 상태가 떠요'));
+ $('#pillLive').classList.toggle('on',fresh);
+ if(commaOk)$('#badge').textContent=fresh?'콤마 연결됨 · 실제 데이터':'콤마 연결됨 · 차량 신호 없음';
+ $('#lastValNote').style.display=(commaOk&&!fresh&&real.at)?'':'none';
+ if(real.voltAt&&!isFresh(real.voltAt)&&!running)$('#volt').textContent='--V';
+ $('#subState').textContent=o.length?'문을 닫아주세요':(eng?'엔진이 켜져 있어요'+(gearFresh&&real.gear?' · '+real.gear+'단':''):(commaOk&&!fresh?'콤마는 켜져 있지만 차량 신호가 없어요':(rpmFresh?'엔진 꺼져 있어요 · '+(locked?'잠겨 있어요':'잠금 풀려 있어요'):'콤마 연결되면 실제 상태가 떠요')));
+ $$('.door,.hood,.trunk').forEach(g=>{const k=g.dataset.k;
+  const on=(doorFresh&&realDoors[k])?realDoors[k].on:!!open[k];
+  g.classList.toggle('open',on);
+  if(g.classList.contains('door')){const sw=g.querySelector('.swing');sw.style.transformOrigin=g.dataset.o;sw.style.transform=on?`rotate(${g.dataset.t}deg)`:''}});
  $('#lock').disabled=locked;$('#unlock').disabled=!locked;$('#start').disabled=running;$('#stop').disabled=!running;
- $('#carSvg').classList.toggle('lightsF',frontLampOn());$('#carSvg').classList.toggle('lightsR',rearLampOn());if(running)$('#volt').textContent='14.2V';else if($('#volt').textContent==='14.2V')$('#volt').textContent='12.4V';}
-$$('.door,.hood,.trunk').forEach(g=>g.onclick=()=>{const k=g.dataset.k,n=g.dataset.n;const on=g.classList.toggle('open');
- if(g.classList.contains('door')){const sw=g.querySelector('.swing');sw.style.transformOrigin=g.dataset.o;sw.style.transform=on?`rotate(${g.dataset.t}deg)`:''}open[k]=on?n:null;add(n+(on?' 열림':' 닫힘'));render()});
+ $('#carSvg').classList.toggle('lightsF',frontLampOn());$('#carSvg').classList.toggle('lightsR',rearLampOn());
+ if(running)$('#volt').textContent='14.2V';else if(!real.voltAt&&$('#volt').textContent==='14.2V')$('#volt').textContent='12.4V';}
+$$('.door,.hood,.trunk').forEach(g=>g.onclick=()=>{const k=g.dataset.k,n=g.dataset.n;
+ open[k]=open[k]?null:n;add(n+(open[k]?' 열림':' 닫힘')+' (미리보기)');render()});
 $('#lock').onclick=()=>{locked=true;add('잠금');render()};$('#unlock').onclick=()=>{locked=false;add('잠금 해제');render()};
 $('#start').onclick=()=>{add('원격시동 요청');setTimeout(()=>{running=true;locked=true;add('원격시동 켜짐');render()},700)};
 $('#stop').onclick=()=>{running=false;add('원격시동 꺼짐');render()};
@@ -504,35 +516,43 @@ function setupDeletable(items,listId,selBtnId,allBtnId,storeKey,label,subj){
  renderList();
 }
 setupDeletable(DRIVE_LOGS,'driveLogList','driveDelSel','driveDelAll','chevycar_deleted_drivelogs','주행 로그','주행 로그가');
-add('상태 확인');render();setInterval(()=>{if(!running&&(realLamp.front.on||realLamp.rear.on||realLamp.pedal.on))render()},2000);
+add('상태 확인');render();setInterval(render,1000);
 // ---- 콤마 직접 연결 (트래커 없이 웹당근에서 직접) ----
 let commaBase=(localStorage.getItem('chevycar_addr')||'http://100.64.233.71:7000').replace(/\/+$/,'');
-let commaOk=false,gpsPts=[],vizWs=null,gpsWs=null;
+let gpsPts=[],vizWs=null,gpsWs=null;
 $('#commaAddr').value=commaBase;
 function setConn(ok,msg){commaOk=ok;$('#conn').textContent=ok?'● 콤마 연결됨':'○ 콤마 연결 안 됨 (샘플)';
  $('#conn').style.color=ok?'#35d07f':'#9aa3ad';
- $('#badge').textContent=ok?'콤마 연결됨 · 실제 데이터':'미리보기 시뮬레이션 · 실제 차와 연결되지 않음';
+ $('#badge').textContent=ok?(canFresh()?'콤마 연결됨 · 실제 데이터':'콤마 연결됨 · 차량 신호 없음'):'미리보기 시뮬레이션 · 실제 차와 연결되지 않음';
  $('#connStatus').textContent=msg;}
 async function fetchT(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||4000);
  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error(r.status);return r}finally{clearTimeout(t)}}
 function beBit(d,bit){return (d[bit>>3]>>(7-(bit&7)))&1}
-function applyCan(addr,d){
- if(addr===0x140&&d.length>=1){const f=!!(d[0]&0x90),r=!!(d[0]&0x40),now=Date.now();
+function applyCan(addr,d){const now=Date.now(),wasFresh=canFresh();
+ const touch=()=>{real.at=now};
+ if(addr===0x140&&d.length>=1){touch();const f=!!(d[0]&0x90),r=!!(d[0]&0x40);
   const ch=f!==realLamp.front.on||r!==realLamp.rear.on;
-  realLamp.front={on:f,at:now};realLamp.rear={on:r,at:now};if(ch)render();return}
- if((addr===0xf1&&d.length>=2)||(addr===0xc9&&d.length>=6)){const on=addr===0xf1?!!beBit(d,1):!!beBit(d,40);
-  const ch=on!==realLamp.pedal.on;realLamp.pedal={on:on,at:Date.now()};if(ch)render()}
- if(addr===0xc9&&d.length>=6){const rpm=((d[1]<<8)|d[2])*0.25;if(rpm<=8000&&(real.rpm==null||Math.abs(rpm-real.rpm)>25)){real.rpm=rpm;real.at=Date.now();render()}}
- if(addr===0x1f1&&d.length>=5){const pm=(((d[0]>>1)&1)<<1)|(d[0]&1);if(pm!==real.powerMode){real.powerMode=pm;real.at=Date.now();render()}}
- if(addr===0x1f5&&d.length>=6){const g={1:'P',2:'R',3:'N',4:'D',6:'L'}[d[3]&0x0f];if(g&&g!==real.gear){real.gear=g;real.at=Date.now();render()}}
- if(addr===0x3fc&&d.length>=5&&d[4]<250){const t=d[4]*0.5-40;if(t>=-40&&t<=60&&t!==real.outTemp){real.outTemp=t;real.at=Date.now();render()}}
- if(addr===0x4ef&&d.length===4){const soc=Math.round(d[1]*100/255);if(soc!==real.soc){real.soc=soc;real.at=Date.now();$('#soc').textContent=soc+'%';$('#socBar').style.width=soc+'%';render()}}
- if(addr===0x4d1&&d.length===8){const f=Math.round(d[5]/255*100);$('#fuel').textContent=f+'%';$('#fuelBar').style.width=f+'%'}
- else if(addr===0x3f9&&d.length===8){const o=Math.round(d[6]*100/255);$('#oil').textContent=o+'%';$('#oilLabel').textContent=o>=30?'양호':(o>=10?'교체 가까워요':'교체 필요해요')}
- else if(addr===0x120&&d.length===5&&d[0]===0){const raw=(d[1]<<16)|(d[2]<<8)|d[3];if(raw>0)$('#odo').textContent=Math.round(raw/64).toLocaleString('ko-KR')+' km'}
- else if(addr===0x3f3&&d.length===6){const v=((d[4]<<8)|d[5])/1000;if(v>=6&&v<=18&&!running)$('#volt').textContent=v.toFixed(1)+'V'}
- else if(addr===0x12a&&d.length>=7){const m={d1:beBit(d,9),d2:beBit(d,10),d3:beBit(d,8),d4:beBit(d,23)};
-  $$('.door').forEach(g=>{const on=!!m[g.dataset.k];if(on!==g.classList.contains('open'))g.onclick()});}
+  realLamp.front={on:f,at:now};realLamp.rear={on:r,at:now};if(ch||!wasFresh)render();return}
+ if((addr===0xf1&&d.length>=2)||(addr===0xc9&&d.length>=6)){touch();const on=addr===0xf1?!!beBit(d,1):!!beBit(d,40);
+  const ch=on!==realLamp.pedal.on;realLamp.pedal={on:on,at:now};if(ch&&addr===0xf1)render()}
+ if(addr===0xc9&&d.length>=6){touch();real.rpmAt=now;const rpm=((d[1]<<8)|d[2])*0.25;
+  if(rpm<=8000&&(real.rpm==null||Math.abs(rpm-real.rpm)>25)){real.rpm=rpm;render()}else if(!wasFresh)render()}
+ if(addr===0x1f1&&d.length>=5){touch();real.powerAt=now;const pm=(((d[0]>>1)&1)<<1)|(d[0]&1);
+  if(pm!==real.powerMode){real.powerMode=pm;render()}else if(!wasFresh)render()}
+ if(addr===0x1f5&&d.length>=6){touch();real.gearAt=now;const g={1:'P',2:'R',3:'N',4:'D',6:'L'}[d[3]&0x0f];
+  if(g&&g!==real.gear){real.gear=g;render()}else if(!wasFresh)render()}
+ if(addr===0x3fc&&d.length>=5&&d[4]<250){touch();real.tempAt=now;const t=d[4]*0.5-40;
+  if(t>=-40&&t<=60&&t!==real.outTemp){real.outTemp=t;render()}else if(!wasFresh)render()}
+ if(addr===0x4ef&&d.length===4){touch();const soc=Math.round(d[1]*100/255);
+  if(soc!==real.soc){real.soc=soc;$('#soc').textContent=soc+'%';$('#socBar').style.width=soc+'%';render()}else if(!wasFresh)render()}
+ if(addr===0x4d1&&d.length===8){touch();const f=Math.round(d[5]/255*100);$('#fuel').textContent=f+'%';$('#fuelBar').style.width=f+'%';if(!wasFresh)render()}
+ else if(addr===0x3f9&&d.length===8){touch();const o=Math.round(d[6]*100/255);$('#oil').textContent=o+'%';$('#oilLabel').textContent=o>=30?'양호':(o>=10?'교체 가까워요':'교체 필요해요');if(!wasFresh)render()}
+ else if(addr===0x120&&d.length===5&&d[0]===0){touch();const raw=(d[1]<<16)|(d[2]<<8)|d[3];if(raw>0)$('#odo').textContent=Math.round(raw/64).toLocaleString('ko-KR')+' km';if(!wasFresh)render()}
+ else if(addr===0x3f3&&d.length===6){touch();real.voltAt=now;const v=((d[4]<<8)|d[5])/1000;if(v>=6&&v<=18&&!running)$('#volt').textContent=v.toFixed(1)+'V';if(!wasFresh)render()}
+ else if(addr===0x12a&&d.length>=7){touch();real.doorAt=now;const m={d1:beBit(d,9),d2:beBit(d,10),d3:beBit(d,8),d4:beBit(d,23)};
+  let ch=false;$$('.door').forEach(g=>{const k=g.dataset.k,on=!!m[k];
+   if(!realDoors[k]||realDoors[k].on!==on)ch=true;realDoors[k]={on:on,name:g.dataset.n}});
+  if(ch||!wasFresh)render()}
 }
 function connectViz(){try{vizWs&&vizWs.close()}catch(e){}
  const wsUrl=commaBase.replace(/^http/,'ws')+'/ws/viz_can';
@@ -1246,7 +1266,7 @@ $('#replayNext').onclick=()=>replayJump(replayIdx+1);
 $('#replayVid').onerror=()=>{$('#replayMsg').textContent='영상을 불러오지 못했어요. 콤마 연결을 확인하고 다시 골라주세요.'};
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='4.3';
+const APP_VER='4.4';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
