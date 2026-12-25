@@ -327,19 +327,12 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <input type="range" id="replaySeek" min="0" max="1000" value="0" style="width:100%;margin:8px 0 2px">
 <div class="replayrow"><button data-rate="0" class="rrate on">10초 전체</button><button data-rate="1" class="rrate">1×</button><button data-rate="2" class="rrate">2×</button><button data-rate="4" class="rrate">4×</button><button data-rate="8" class="rrate">8×</button><button data-rate="16" class="rrate">16×</button></div>
 <p class="sub" id="replayMsg" style="margin:8px 2px 2px">주행기록을 고르면 구간 영상이 순서대로 재생돼요. 구간이 끝나면 다음 구간으로 넘어가요.</p></div>
-<div class="card"><h2>로그 오류 · 상태</h2>
-<div class="btnrow"><button class="smallbtn" id="logRefresh">로그 새로고침</button><button class="smallbtn" id="logFilter">오류만 보기</button></div>
-<div id="logList">
-<div class="logitem" data-lv="err"><span class="chip err">오류</span><div>운전자 개입 요구됨<small>locationdTemporaryError · livePose 입력 이상으로 소프트 해제 (샘플)</small></div><time>11:28</time></div>
-<div class="logitem" data-lv="warn"><span class="chip warn">경고</span><div>통신 지연 감지<small>commIssue · CPU 경합 가능성, 주행 로그에서 확인 필요 (샘플)</small></div><time>10:52</time></div>
-<div class="logitem" data-lv="warn"><span class="chip warn">경고</span><div>저전압으로 종료<small>주차 후 전압이 기준 아래로 내려가 콤마가 꺼졌어요 (샘플)</small></div><time>09:46</time></div>
-<div class="logitem" data-lv="info"><span class="chip info">정보</span><div>측후방 신호 수신<small>왼쪽·오른쪽 후측방 신호가 콤마에 들어왔어요 (샘플)</small></div><time>어제</time></div>
-<div class="logitem" data-lv="ok"><span class="chip ok">정상</span><div>주행 로그 저장 완료<small>구간 로그가 정상 저장됐어요 (샘플)</small></div><time>어제</time></div>
-</div></div>
-<div class="card"><h2>주행 로그</h2>
-<div class="delbar"><button class="smallbtn" id="driveDelSel" disabled>선택 삭제</button><button class="smallbtn danger" id="driveDelAll">전체 지우기</button></div>
-<div id="driveLogList"></div>
-<p class="sub" style="margin:8px 2px 2px">체크해서 골라 지우거나 전체를 지울 수 있어요. 앱 목록에서만 지워지고 콤마 원본 로그는 그대로예요.</p></div>
+<div class="card"><h2>구간 전체 기록</h2>
+<p class="sub" style="margin:4px 2px 8px">그래프를 누르면 그 순간으로 이동해요. 옅은 띠는 오픈파일럿이 조향하던 구간이에요.</p>
+<canvas id="tlCanvas" style="width:100%;height:120px;display:block;border-radius:11px;background:#0b0d10;border:1px solid #2a333f;touch-action:manipulation"></canvas>
+<div class="sub" style="margin:6px 2px 0;display:flex;gap:12px;flex-wrap:wrap"><span><i style="display:inline-block;width:12px;height:10px;background:rgba(64,224,208,.45);border-radius:2px"></i> 조향+가감속</span><span><i style="display:inline-block;width:12px;height:10px;background:rgba(120,170,255,.35);border-radius:2px"></i> 조향만</span><span style="color:#ffb02e">▲ 경고</span><span style="color:#ff5a5a">▼ 급감속·해제</span></div>
+<p class="sub" id="tlMsg" style="margin:6px 2px 2px">주행기록을 고르면 전체 기록이 떠요.</p>
+<div id="tlEvents"></div></div>
 </section>
 <section class="page" id="p-set">
 <div class="card"><h2>콤마 연결</h2>
@@ -376,7 +369,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="setrow"><div><b>타이어 공기압 알림</b><small>공기압이 낮으면 알려줘요.</small></div><button class="tgl on" data-set="타이어 공기압 알림" aria-label="타이어 공기압 알림"><i></i></button></div>
 <div class="setrow"><div><b>주행 종료 알림</b><small>주행이 끝나면 로그 요약을 보내줘요.</small></div><button class="tgl" data-set="주행 종료 알림" aria-label="주행 종료 알림"><i></i></button></div>
 <p class="sub" style="margin:8px 2px 2px">미리보기라 설정은 저장되지 않아요. 실제 연결 후 콤마 설정과 동기화돼요.</p></div>
-<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 5.1</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
+<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 5.3</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
 </section>
 </div>
 <nav class="tabs"><button class="on" data-p="p-car">차</button><button data-p="p-map">지도</button><button data-p="p-log">기록</button><button data-p="p-set">설정</button></nav>
@@ -512,17 +505,11 @@ renderMirror();
 $$('.tgl').forEach(b=>b.onclick=()=>{const on=b.classList.toggle('on');add(b.dataset.set+' '+(on?'켜짐':'꺼짐')+' (미리보기)')});
 $$('#rsTime button').forEach(b=>b.onclick=()=>{$$('#rsTime button').forEach(x=>x.classList.toggle('on',x===b));add('원격시동 시간 '+b.dataset.v+' (미리보기)')});
 let errOnly=false;
-$('#logFilter').onclick=()=>{errOnly=!errOnly;$('#logFilter').textContent=errOnly?'전체 보기':'오류만 보기';
- $$('#logList .logitem').forEach(el=>el.style.display=(!errOnly||el.dataset.lv==='err')?'':'none')};
-$('#logRefresh').onclick=()=>add('로그 새로고침 (미리보기)');
 // ---- 최근 주행기록 선택 삭제 · 전체 지우기 (앱 목록에서만, 콤마 원본 로그는 그대로) ----
 const TRIPS=[
  {id:'trip1',title:'<span class="pinS">출발</span> → <span class="pinE">도착</span>',sub:'18.4 km · 32분 · 평균 34 km/h',time:'오늘'},
  {id:'trip2',title:'<span class="pinS">출발</span> → <span class="pinE">도착</span>',sub:'9.7 km · 21분 · 평균 28 km/h',time:'어제'},
  {id:'trip3',title:'<span class="pinS">출발</span> → <span class="pinE">도착</span>',sub:'42.1 km · 48분 · 평균 53 km/h',time:'2일 전'}];
-const DRIVE_LOGS=[
- {id:'dlog1',title:'최근 주행 로그',sub:'구간 12개 · 오류 1건 · 경고 2건 (샘플)',time:'오늘'},
- {id:'dlog2',title:'이전 주행 로그',sub:'구간 8개 · 오류 0건 · 경고 1건 (샘플)',time:'어제'}];
 function deletedSet(key){try{return new Set(JSON.parse(localStorage.getItem(key)||'[]'))}catch(e){return new Set()}}
 function saveDeleted(key,set){try{localStorage.setItem(key,JSON.stringify([...set]))}catch(e){}}
 function setupDeletable(items,listId,selBtnId,allBtnId,storeKey,label,subj){
@@ -558,7 +545,6 @@ function setupDeletable(items,listId,selBtnId,allBtnId,storeKey,label,subj){
  };
  renderList();
 }
-setupDeletable(DRIVE_LOGS,'driveLogList','driveDelSel','driveDelAll','chevycar_deleted_drivelogs','주행 로그','주행 로그가');
 add('상태 확인');render();setInterval(render,1000);
 // ---- 콤마 직접 연결 (트래커 없이 웹당근에서 직접) ----
 let commaBase=(localStorage.getItem('chevycar_addr')||'http://100.64.233.71:7000').replace(/\/+$/,'');
@@ -1232,7 +1218,6 @@ async function pollComma(){
   const j=await r.json();const routes=j.routes||[];
   if(!commaOk){setConn(true,'콤마에 연결됐어요. 실제 차량 상태·주행 로그를 받아오고 있어요.');add('콤마 연결됨');connectViz();connectGps()}
   loadReplayRoutes();loadMapRoutes();
-  if(routes.length){$('#logList').innerHTML=routes.map(rt=>`<div class="logitem" data-lv="info"><span class="chip info">로그</span><div>주행 기록<small>약 ${rt.segmentCount??'-'}분 · ${rt.latestModifiedLabel||''}</small></div><time>${now().slice(0,5)}</time></div>`).join('')}
  }catch(e){if(commaOk||true)setConn(false,'콤마에 연결 안 돼서 샘플 화면을 보여주고 있어요. 주소와 콤마 전원을 확인해주세요.')}
  try{await fetchT(commaBase+'/api/b1/frames',3000)}catch(e){}
 }
@@ -1400,6 +1385,7 @@ async function prepareReplay(rt,autoplay){
  }catch(e){replaySegs=rt.segmentFolders||[]}
  if(replayRouteId!==rt.route)return;
  if(!replaySegs.length){$('#replayMsg').textContent='이 기록에는 재생할 구간이 없어요.';return}
+ loadTimeline(rt.route);
  setPlayRate(0);const autoRate=Math.round(effRate()*10)/10;
  replayShow(0,autoplay);add('주행기록 재생 준비');
  $('#replayMsg').textContent='구간 1 / '+replaySegs.length+' · '+autoRate+'배속으로 전체를 약 10초에 재생해요. 아래 막대로 원하는 지점으로 점프할 수 있어요.';
@@ -1448,6 +1434,93 @@ $('#replayPrev').onclick=()=>replayJump(replayIdx-1);
 $('#replayNext').onclick=()=>replayJump(replayIdx+1);
 $('#replayVid').onerror=()=>{$('#replayMsg').textContent='영상을 불러오지 못했어요. 콤마 연결을 확인하고 다시 골라주세요.'};
 
+
+// ---- 구간 전체 기록 (혁 클립 페이지식 그래프) ----
+let tlData=null,tlRouteId='',tlPoll=null;
+function seekToElapsed(elapsed){
+ if(!replaySegs.length)return;
+ const total=replaySegs.length*60;elapsed=Math.max(0,Math.min(total-0.1,elapsed));
+ const idx=Math.min(replaySegs.length-1,Math.floor(elapsed/60)),off=elapsed-idx*60;
+ const v=$('#replayVid');
+ if(idx!==replayIdx){replayShow(idx,true);
+  const seek=()=>{try{v.currentTime=off}catch(err){}v.playbackRate=Math.min(16,effRate())};
+  if(v.readyState>=1)seek();else v.addEventListener('loadedmetadata',seek,{once:true});
+ }else{try{v.currentTime=off}catch(err){}v.play().catch(()=>{})}
+ if(replayRouteId===mapSelRoute){playPos=Math.min(1,elapsed/total);drawRoute()}
+ const sk=$('#replaySeek');if(sk)sk.value=Math.round(elapsed/total*1000);
+}
+function tlFmt(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
+function tlDraw(){
+ const cv=$('#tlCanvas');if(!cv)return;
+ const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=120;
+ if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+ g.strokeStyle='#232b36';g.lineWidth=1;
+ for(let i=1;i<4;i++){g.beginPath();g.moveTo(0,H*i/4);g.lineTo(W,H*i/4);g.stroke()}
+ if(!tlData||!tlData.total){g.fillStyle='#8a94a3';g.font='13px sans-serif';g.fillText('기록 불러오는 중…',12,H/2);return}
+ const X=t=>t/tlData.total*W;
+ for(const sp of tlData.spans){
+  if(sp[2]===2)g.fillStyle='rgba(64,224,208,.40)';
+  else if(sp[2]===1)g.fillStyle='rgba(120,170,255,.30)';
+  else continue;
+  g.fillRect(X(sp[0]),6,Math.max(1,X(sp[1])-X(sp[0])),H-26);
+ }
+ for(const ev of tlData.events){
+  const x=X(ev.t);
+  if(ev.kind==='alert'){g.fillStyle=ev.level==='critical'?'#ff5a5a':'#ffb02e';
+   g.beginPath();g.moveTo(x,4);g.lineTo(x-5,14);g.lineTo(x+5,14);g.fill();}
+  else if(ev.kind==='brake'||ev.kind==='disengage'){g.fillStyle='#ff5a5a';
+   g.beginPath();g.moveTo(x,H-16);g.lineTo(x-5,H-26);g.lineTo(x+5,H-26);g.fill();}
+  else if(ev.kind==='engage'){g.fillStyle='#40e0d0';g.fillRect(x-1,H-26,2,10)}
+ }
+ g.fillStyle='#8a94a3';g.font='11px sans-serif';
+ g.fillText('0:00',4,H-4);const end=tlFmt(tlData.total);g.fillText(end,W-g.measureText(end).width-4,H-4);
+ const v=$('#replayVid'),cur=replayIdx*60+(v?v.currentTime||0:0),px=X(cur);
+ g.strokeStyle='#ff7a1a';g.lineWidth=2;g.beginPath();g.moveTo(px,0);g.lineTo(px,H-16);g.stroke();
+}
+function tlRender(){
+ const box=$('#tlEvents');box.innerHTML='';
+ if(!tlData)return;
+ const evs=tlData.events.filter(e=>e.kind==='alert'||e.kind==='brake'||e.kind==='disengage');
+ if(!evs.length){box.innerHTML='<p class="sub" style="margin:8px 2px 2px">경고·급감속·해제 기록이 없어요.</p>';return}
+ const cause={brake:'브레이크',gas:'가속페달',button:'버튼',gear:'기어',alert:'경고'};
+ box.innerHTML=evs.map((e,i)=>{
+  let label,chip;
+  if(e.kind==='alert'){label=(e.text||'경고')+(e.text2?' · '+e.text2:'');chip=e.level==='critical'?'err':'warn'}
+  else if(e.kind==='brake'){label='급감속 '+(e.peak??'')+'m/s²'+(e.driver?' · 운전자 브레이크':' · 시스템');chip='err'}
+  else{label='운전 보조 해제'+(e.cause?' · '+(cause[e.cause]||e.cause):'');chip='info'}
+  return '<div class="logitem" data-tl="'+i+'" style="cursor:pointer"><span class="chip '+chip+'">'+tlFmt(e.t)+'</span><div>'+label+'</div></div>';
+ }).join('');
+ box.querySelectorAll('[data-tl]').forEach(el=>el.onclick=()=>seekToElapsed(evs[+el.dataset.tl].t));
+}
+async function loadTimeline(route){
+ tlRouteId=route;tlData=null;tlDraw();$('#tlEvents').innerHTML='';
+ $('#tlMsg').textContent='전체 기록 불러오는 중이에요…';
+ if(tlPoll){clearTimeout(tlPoll);tlPoll=null}
+ try{
+  const r=await fetchT(commaBase+'/api/dashcam/timeline/'+encodeURIComponent(route),10000);
+  const j=await r.json();if(tlRouteId!==route)return;
+  const spans=[],events=[];let total=0;
+  (j.segments||[]).forEach((seg,i)=>{
+   const base=i*60,dur=seg.duration||60;total=Math.max(total,base+dur);
+   (seg.spans||[]).forEach(sp=>spans.push([base+sp[0],base+sp[1],sp[2]]));
+   (seg.events||[]).forEach(ev=>events.push(Object.assign({},ev,{t:base+ev.t,end:base+(ev.end??ev.t)})));
+  });
+  tlData={spans,events,total:total||replaySegs.length*60};
+  tlDraw();tlRender();
+  if(j.pending>0){
+   $('#tlMsg').textContent=j.waiting==='driving'?'주행 중이라 기록 분석은 주차 후 돼요.':'기록 분석 중이에요 ('+j.pending+'구간 남음). 잠시 뒤 자동으로 새로고침해요.';
+   tlPoll=setTimeout(()=>{if(tlRouteId===route)loadTimeline(route)},8000);
+  }else $('#tlMsg').textContent='그래프나 아래 기록을 누르면 그 순간으로 이동해요.';
+ }catch(e){$('#tlMsg').textContent='전체 기록을 불러오지 못했어요. 콤마 업데이트(주차 자동 풀) 후 다시 봐주세요.';tlDraw()}
+}
+$('#tlCanvas').onclick=e=>{
+ if(!tlData||!tlData.total)return;
+ const r=e.target.getBoundingClientRect();
+ seekToElapsed((e.clientX-r.left)/r.width*tlData.total);
+};
+setInterval(()=>{if(tlData)tlDraw()},1000);
+
 // ---- 페달 탭 · 트렁크 ----
 let pedalVal=null;
 async function pedalLoad(){
@@ -1484,7 +1557,7 @@ $('#pedalPlus').onclick=()=>pedalSet((pedalVal||0)+1);
 pedalLoad();setInterval(pedalLoad,30000);
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='5.2';
+const APP_VER='5.3';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
