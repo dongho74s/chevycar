@@ -324,6 +324,11 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="panoctl" id="panoCtl"><b>전방</b><input type="range" id="panoSlider" min="0" max="1000" value="500"><b>실내</b><button id="panoAll">360° 전체</button></div>
 <div class="cambtns"><button data-cam="road" class="on">전방</button><button data-cam="wideRoad">광각</button><button data-cam="driver">실내</button><button data-cam="360">360도</button></div><div class="btnrow" style="margin-top:6px"><button class="smallbtn" id="liveToggle" style="background:#ff7a1a;color:#fff;width:100%">라이브 켜기</button></div>
 <p class="sub" style="margin:8px 2px 2px">콤마 웹당근 라이브 영상을 가져와요. 360도는 전방·광각과 실내가 이어져 있어 영상이나 슬라이드바를 좌우로 계속 밀면 빙글빙글 돌아가요. 카메라는 앞·실내 2대라 뒤·옆은 없어요. 다른 기기에서 보고 있으면 연결이 막힐 수 있어요.</p></div>
+<div class="card livecard" id="prettyCard"><h2>이쁘니모드</h2>
+<div class="livebox" id="prettyBox"><div id="prettyHost" style="position:absolute;inset:0"></div>
+<button class="fsbtn" id="prettyFs">⛶ 전체보기</button><div class="liveph" id="prettyPh"><b>이쁘니모드 대기 중</b><span id="prettyMsg">아래 이쁘니 켜기를 누르면 콤마 웹 이쁘니 화면이 그대로 떠요.</span></div></div>
+<div class="btnrow" style="margin-top:6px"><button class="smallbtn" id="prettyToggle" style="background:#ff7a1a;color:#fff;width:100%">이쁘니 켜기</button></div>
+<p class="sub" style="margin:8px 2px 2px">외부 모니터 이쁘니 화면을 폰에서 그대로 봐요. 그림은 폰이 그리고 콤마는 데이터만 보내요. 전체보기를 누르면 가로로 크게 봐요.</p></div>
 <div class="card"><h2>주행기록 재생</h2>
 <select class="routesel" id="replayRoute"><option value="">콤마 연결되면 주행기록이 떠요</option></select>
 <div class="replaywrap" id="replayWrap"><video class="replayvid" id="replayVid" controls playsinline preload="auto"></video><button class="fsbtn" id="replayFs">⛶ 전체보기</button></div>
@@ -1287,6 +1292,40 @@ $('#panoSlider').oninput=e=>{const t=e.target.value/1000;let d=t-(((panoPos%1)+1
 $('#panoAll').onclick=()=>{panoAll=!panoAll;panoApply()};
 async function liveFsToggle(){const card=$('#liveCard'),on=!card.classList.contains('full');card.classList.toggle('full',on);$('#liveFs').textContent=on?'✕ 닫기':'⛶ 전체보기';try{if(on){await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}else{if(document.fullscreenElement)await document.exitFullscreen();screen.orientation.unlock()}}catch(e){}}
 $('#liveFs').onclick=e=>{e.stopPropagation();liveFsToggle()};
+// ---- 이쁘니모드: 콤마 웹 번들을 앱 안에서 직접 실행 ----
+let prettyView=null,prettyBusy=false;
+function prettyMsg(t,hide){$('#prettyMsg').textContent=t;$('#prettyPh').style.display=hide?'none':'flex'}
+function prettyLabel(){$('#prettyToggle').textContent=prettyView?'이쁘니 끄기':'이쁘니 켜기';
+ $('#prettyToggle').style.background=prettyView?'#4a1717':'#ff7a1a';
+ $('#prettyToggle').style.color=prettyView?'#ff8a8a':'#fff'}
+// 번들 안의 /api·/assets 같은 상대 주소를 콤마 주소로 바꿔줘요 (앱은 파일에서 열려서 그대로면 못 찾아요)
+if(!window.__prettyAddrFix){window.__prettyAddrFix=true;
+ const of=window.fetch.bind(window);
+ window.fetch=(u,o)=>{if(typeof u==='string'&&/^\/(api|assets|phone)\//.test(u))u=commaBase+u;return of(u,o)};
+ const OI=window.Image;
+ window.Image=class extends OI{set src(v){super.src=(typeof v==='string'&&v.startsWith('/assets/'))?commaBase+v:v}get src(){return super.src}};}
+function loadScriptOnce(src){return new Promise((res,rej)=>{const el=document.createElement('script');
+ el.src=src;el.onload=()=>res();el.onerror=()=>{el.remove();rej(new Error(src))};document.head.appendChild(el)})}
+async function prettyStart(){
+ if(prettyView||prettyBusy)return;prettyBusy=true;prettyMsg('이쁘니 화면 불러오는 중이에요…');
+ try{
+  if(!window.CarrotRawCapnp)await loadScriptOnce(commaBase+'/js/realtime/raw_capnp.js?v=traverse-live-7');
+  if(!window.CarrotTraversePretty)await loadScriptOnce(commaBase+'/js/generated/traverse-pretty.js');
+  if(!window.CarrotTraversePretty?.createView)throw new Error('번들 없음');
+  prettyView=window.CarrotTraversePretty.createView({root:$('#prettyHost'),models:null,target:window,
+   socketBase:commaBase.replace(/^http/,'ws'),insetTopRight:0});
+  prettyView.start();prettyMsg('',true);
+ }catch(e){prettyView=null;prettyMsg('이쁘니 화면을 못 불러왔어요. 콤마가 켜져 있고 폰 테일스케일이 연결됐는지 확인하고 다시 눌러주세요.')}
+ prettyBusy=false;prettyLabel()}
+function prettyStop(){if(prettyView){try{prettyView.destroy()}catch(e){}prettyView=null}
+ $('#prettyHost').innerHTML='';prettyMsg('다시 보려면 이쁘니 켜기를 눌러주세요.');prettyLabel()}
+$('#prettyToggle').onclick=()=>{prettyView?prettyStop():prettyStart()};
+$('#prettyFs').onclick=async e=>{e.stopPropagation();const card=$('#prettyCard'),on=!card.classList.contains('full');
+ card.classList.toggle('full',on);$('#prettyFs').textContent=on?'✕ 닫기':'⛶ 전체보기';
+ try{if(on){await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}
+ else{if(document.fullscreenElement)await document.exitFullscreen();screen.orientation.unlock()}}catch(err){}
+ if(prettyView?.resize)setTimeout(()=>prettyView.resize(),300)};
+
 $('#replayFs').onclick=async e=>{e.stopPropagation();const w=$('#replayWrap'),on=!w.classList.contains('full');w.classList.toggle('full',on);$('#replayFs').textContent=on?'✕ 닫기':'⛶ 전체보기';try{if(on){await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}else{if(document.fullscreenElement)await document.exitFullscreen();screen.orientation.unlock()}}catch(err){}};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&$('#liveCard').classList.contains('full')){try{screen.orientation.unlock()}catch(e){}}});
 (()=>{const box=$('#liveBox');let dragX=null,dragPos=0;
@@ -1600,7 +1639,7 @@ $('#pedalPlus').onclick=()=>pedalSet((pedalVal||0)+1);
 pedalLoad();setInterval(pedalLoad,30000);
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='5.5';
+const APP_VER='5.6';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
