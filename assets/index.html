@@ -161,7 +161,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .shocklatest .sub2{display:block;color:#9aa3ad;font-size:12px;margin-top:2px}
 .trip.route{cursor:pointer;border-radius:12px;padding:12px 8px}.trip.route:active{background:#1d232c}.trip.route.sel{background:#241a12;outline:1px solid #ff7a1a}.trip.route .play{flex:0 0 auto;color:#ff7a1a;font-weight:800;font-size:13px;white-space:nowrap}.trip.route.sel .play{color:#ffb020}
 </style></head><body><div class="wrap">
-<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v4.6</div>
+<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v4.8</div>
 <div class="toprow"><span>내 트레일블레이저</span><span class="conn" id="conn">○ 콤마 연결 확인 중</span></div>
 <h1 id="state">잠겨 있어요</h1>
 <div class="substate" id="subState">콤마 연결되면 실제 상태가 떠요</div>
@@ -256,7 +256,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="seat rear"><h3>뒷자리 왼쪽</h3><div class="icons"><div class="ico heat" data-h="rLHeat" title="열선"><svg class="seatico heat" viewBox="0 0 90 62"><rect class="frame" x="18" y="6" width="54" height="38" rx="12"/><path class="ln ln1" data-ln="rLHeat-1" d="M32 14c-4 6 4 8 0 14"/><path class="ln ln2" data-ln="rLHeat-2" d="M45 14c-4 6 4 8 0 14"/><path class="ln ln3" data-ln="rLHeat-3" d="M58 14c-4 6 4 8 0 14"/><rect class="frame" x="10" y="48" width="70" height="8" rx="4"/></svg><small>열선</small></div></div><div class="pills"><button class="heat" data-h="rLHeat" id="rLHeatPill">열선 꺼짐</button></div></div>
 <div class="seat rear"><h3>뒷자리 오른쪽</h3><div class="icons"><div class="ico heat" data-h="rRHeat" title="열선"><svg class="seatico heat" viewBox="0 0 90 62"><rect class="frame" x="18" y="6" width="54" height="38" rx="12"/><path class="ln ln1" data-ln="rRHeat-1" d="M32 14c-4 6 4 8 0 14"/><path class="ln ln2" data-ln="rRHeat-2" d="M45 14c-4 6 4 8 0 14"/><path class="ln ln3" data-ln="rRHeat-3" d="M58 14c-4 6 4 8 0 14"/><rect class="frame" x="10" y="48" width="70" height="8" rx="4"/></svg><small>열선</small></div></div><div class="pills"><button class="heat" data-h="rRHeat" id="rRHeatPill">열선 꺼짐</button></div></div>
 </div>
-<div class="simnote">시뮬레이션 · 실제 값은 B1 연결 후</div></div>
+<div class="simnote">앞좌석 열선·통풍, 앞유리 송풍, 뒷열선은 실제 명령(rx14 보드 필요) · 온도·송풍·뒷좌석·핸들열선은 시뮬레이션</div></div>
 <div class="card mirror"><div class="mhead"><h2>사이드미러</h2><span class="mstate" id="mirrorState">펴짐</span></div>
 <div class="mrow"><div><b>락폴딩</b><small>잠그면 접고, 풀면 펴요</small></div><button class="mtog" id="lockFoldTog" aria-label="락폴딩"><i></i></button></div>
 <div class="mrow"><div><b>후진 시 미러 내림</b><small>후진하면 양쪽 미러가 아래로 내려가요</small></div><button class="mtog" id="revDownTog" aria-label="후진 시 미러 내림"><i></i></button></div>
@@ -423,7 +423,14 @@ $$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.cla
  $$('.page').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));if(b.dataset.p==='p-log')connectLive();if(b.dataset.p==='p-map')drawRoute()});
 
 
-// ---- 공조·열선·통풍 조절 (시뮬레이션, 실제 차 미연결) ----
+// ---- 공조·열선·통풍 조절 (앞좌석·앞뒤 열선은 실제 명령, 나머지는 시뮬레이션) ----
+async function sendComfort(command){
+ try{const r=await fetch(commaBase+'/api/lowcan/board/comfort',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command})});
+  const j=await r.json().catch(()=>({}));
+  if(r.ok&&j.ok)return j.message||'보냈어요';
+  return null;
+ }catch(e){return null}
+}
 const hvac={temp:22,fan:4,auto:true,ac:false,mode:2,frontDef:false,rearDef:false,wheel:false,dHeat:2,dCool:0,pHeat:0,pCool:2,rLHeat:0,rRHeat:0};
 const hModes=['얼굴','발','얼굴+발','유리+발'];
 function hDots(n){return '●'.repeat(n)+'○'.repeat(3-n)}
@@ -441,14 +448,28 @@ function renderHvac(){
   const el=$('#'+k+'Pill');el.classList.toggle('on',v>0);el.textContent=label+(v>0?' '+v+'단':' 꺼짐');
   for(let i=1;i<=3;i++){const ln=document.querySelector(`[data-ln="${k}-${i}"]`);if(ln)ln.classList.toggle('on',i<=v);}});
 }
-$$('[data-h]').forEach(b=>b.onclick=()=>{const k=b.dataset.h;let msg='';
+$$('[data-h]').forEach(b=>b.onclick=async()=>{const k=b.dataset.h;let msg='';
  if(k==='temp-'){hvac.temp=Math.max(16,hvac.temp-.5);msg='공조 온도 '+hvac.temp.toFixed(1)+'°C'}
  else if(k==='temp+'){hvac.temp=Math.min(30,hvac.temp+.5);msg='공조 온도 '+hvac.temp.toFixed(1)+'°C'}
  else if(k==='fan-'){hvac.fan=Math.max(0,hvac.fan-1);hvac.auto=false;msg='송풍 '+hvac.fan+'단'}
  else if(k==='fan+'){hvac.fan=Math.min(8,hvac.fan+1);hvac.auto=false;msg='송풍 '+hvac.fan+'단'}
  else if(k==='fanCycle'){hvac.fan=(hvac.fan+1)%9;hvac.auto=false;msg='송풍 '+hvac.fan+'단'}
  else if(k==='mode'){hvac.mode=(hvac.mode+1)%hModes.length;hvac.auto=false;msg='바람 방향 '+hModes[hvac.mode]}
- else if(['dHeat','dCool','pHeat','pCool','rLHeat','rRHeat'].includes(k)){hvac[k]=(hvac[k]+1)%4;if(hvac[k]>0){const pair={dHeat:'dCool',dCool:'dHeat',pHeat:'pCool',pCool:'pHeat'}[k];if(pair)hvac[pair]=0}const nm={dHeat:'운전석 열선',dCool:'운전석 통풍',pHeat:'조수석 열선',pCool:'조수석 통풍',rLHeat:'뒷자리 왼쪽 열선',rRHeat:'뒷자리 오른쪽 열선'}[k];msg=nm+(hvac[k]>0?' '+hvac[k]+'단':' 꺼짐')}
+ else if(['dHeat','dCool','pHeat','pCool'].includes(k)){
+  const before={...hvac};hvac[k]=(hvac[k]+1)%4;if(hvac[k]>0){const pair={dHeat:'dCool',dCool:'dHeat',pHeat:'pCool',pCool:'pHeat'}[k];if(pair)hvac[pair]=0}
+  const side=k[0]==='d'?'DRIVER':'PASSENGER',kind=k.endsWith('Heat')?'HEAT':'VENT';
+  const cmd=hvac[k]>0?side+'_'+kind+'_'+hvac[k]:side+'_SEAT_OFF';
+  const nm={dHeat:'운전석 열선',dCool:'운전석 통풍',pHeat:'조수석 열선',pCool:'조수석 통풍'}[k];
+  msg=nm+(hvac[k]>0?' '+hvac[k]+'단':' 꺼짐');renderHvac();
+  const sent=await sendComfort(cmd);
+  if(!sent){Object.assign(hvac,before);renderHvac();add(msg+' 보내지 못했어요 (콤마·rx14 보드 확인)');return}
+  add(sent);return}
+ else if(['rLHeat','rRHeat'].includes(k)){hvac[k]=(hvac[k]+1)%4;const nm={rLHeat:'뒷자리 왼쪽 열선',rRHeat:'뒷자리 오른쪽 열선'}[k];msg=nm+(hvac[k]>0?' '+hvac[k]+'단':' 꺼짐')}
+ else if(k==='frontDef'||k==='rearDef'){
+  hvac[k]=!hvac[k];msg=b.textContent.trim()+' '+(hvac[k]?'켜짐':'꺼짐');renderHvac();
+  const sent=await sendComfort((k==='frontDef'?'FRONT':'REAR')+'_DEFROST_'+(hvac[k]?'ON':'OFF'));
+  if(!sent){hvac[k]=!hvac[k];renderHvac();add(msg+' 보내지 못했어요 (콤마·rx14 보드 확인)');return}
+  add(sent);return}
  else{hvac[k]=!hvac[k];if(k==='auto'&&hvac.auto){hvac.fan=4}msg=b.textContent.trim()+' '+(hvac[k]?'켜짐':'꺼짐')}
  renderHvac();add(msg+' (시뮬레이션)')});
 renderHvac();
