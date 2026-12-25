@@ -345,7 +345,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="btnrow" style="margin-top:8px"><button class="smallbtn" id="b1Scan">B1 찾기</button><button class="smallbtn" id="b1Disc">연결 끊기</button></div>
 <div id="b1List" style="margin-top:8px"></div></div>
 <div class="card"><h2>COMMA SETTING</h2>
-<p class="sub" style="margin:4px 2px 8px">콤마에 연결되면 COMMA SETTING 전체를 불러와요. 바꾸면 바로 콤마에 저장돼요. 주행 중에는 조향·제동 설정을 바꾸지 마세요.</p>
+<p class="sub" style="margin:4px 2px 8px">큰 목록만 보여요. 보고 싶은 목록을 누르면 그 목록만 펼쳐져요. 검색하면 맞는 목록이 자동으로 펼쳐져요. 바꾸면 바로 콤마에 저장돼요. 주행 중에는 조향·제동 설정을 바꾸지 마세요.</p>
 <input id="wsSearch" style="width:100%;box-sizing:border-box;padding:12px;border-radius:11px;border:1px solid #2a333f;background:#0b0d10;color:#fff;font-size:15px" placeholder="설정 검색 (예: 자동추월, KpV, HUD)">
 <div class="btnrow" style="margin-top:8px"><select id="wsGroup" style="flex:1;min-width:0;padding:11px;border-radius:11px;border:1px solid #2a333f;background:#0b0d10;color:#fff;font-size:14px"><option value="">전체 그룹</option></select><button class="smallbtn" id="wsLoad">불러오기</button></div>
 <p class="sub" id="wsStatus" style="margin:8px 2px 2px">설정 탭을 열면 자동으로 불러와요.</p>
@@ -369,7 +369,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="setrow"><div><b>타이어 공기압 알림</b><small>공기압이 낮으면 알려줘요.</small></div><button class="tgl on" data-set="타이어 공기압 알림" aria-label="타이어 공기압 알림"><i></i></button></div>
 <div class="setrow"><div><b>주행 종료 알림</b><small>주행이 끝나면 로그 요약을 보내줘요.</small></div><button class="tgl" data-set="주행 종료 알림" aria-label="주행 종료 알림"><i></i></button></div>
 <p class="sub" style="margin:8px 2px 2px">미리보기라 설정은 저장되지 않아요. 실제 연결 후 콤마 설정과 동기화돼요.</p></div>
-<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 5.3</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
+<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 5.4</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
 </section>
 </div>
 <nav class="tabs"><button class="on" data-p="p-car">차</button><button data-p="p-map">지도</button><button data-p="p-log">기록</button><button data-p="p-set">설정</button></nav>
@@ -1557,7 +1557,7 @@ $('#pedalPlus').onclick=()=>pedalSet((pedalVal||0)+1);
 pedalLoad();setInterval(pedalLoad,30000);
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='5.3';
+const APP_VER='5.4';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
@@ -1581,7 +1581,7 @@ document.getElementById('b1Scan').onclick=function(){document.getElementById('b1
 document.getElementById('b1Disc').onclick=function(){if(window.AndroidB1)AndroidB1.disconnect();};
 
 // ---- COMMA SETTING (콤마 /api/settings/snapshot + /api/param_set) ----
-let wsItems=[],wsValues={},wsGroups=[],wsLoaded=false,wsLoading=false,wsSeq=0;const wsPending={};
+let wsItems=[],wsValues={},wsGroups=[],wsLoaded=false,wsLoading=false,wsSeq=0,wsOpenGroup=null;const wsPending={};
 window.wsNativeResult=(id,status,text)=>{const p=wsPending[id];if(!p)return;delete wsPending[id];p({status,text})};
 function wsEsc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function wsStatus(t){const e=$('#wsStatus');if(e)e.textContent=t}
@@ -1696,12 +1696,16 @@ function wsRender(){
   if(gf&&g!==gf)return;
   const items=wsItems.filter(it=>it._group===g&&(!q||(it.title||'').toLowerCase().includes(q)||it.name.toLowerCase().includes(q)||(it.descr||'').toLowerCase().includes(q)));
   if(!items.length)return;
-  const h=document.createElement('div');
-  h.style.cssText='margin:16px 2px 2px;font-weight:800;color:#ffb37a';
-  h.textContent=g+' ('+items.length+')';
+  shown+=items.length;
+  const open=!!q||gf===g||wsOpenGroup===g;
+  const h=document.createElement('button');
+  h.type='button';h.setAttribute('aria-expanded',open?'true':'false');
+  h.style.cssText='display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;margin:10px 0 0;padding:15px 14px;border-radius:12px;border:1px solid '+(open?'#ff7a1a':'#2a333f')+';background:'+(open?'#2a1c12':'#151a21')+';color:#ffb37a;font-size:16px;font-weight:800;text-align:left';
+  h.innerHTML='<span>'+wsEsc(g)+' <span style="color:#9aa3ad;font-size:13px;font-weight:600">'+items.length+'개</span></span><span style="font-size:18px">'+(open?'▾':'▸')+'</span>';
+  h.onclick=()=>{wsOpenGroup=open&&!q&&gf!==g?null:g;wsRender()};
   list.appendChild(h);
+  if(!open)return;
   items.forEach(it=>{
-   shown++;
    const row=document.createElement('div');row.className='setrow';row.style.alignItems='flex-start';
    const left=document.createElement('div');left.style.cssText='flex:1;min-width:0';
    const meta=[];
