@@ -162,7 +162,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .shocklatest .sub2{display:block;color:#9aa3ad;font-size:12px;margin-top:2px}
 .trip.route{cursor:pointer;border-radius:12px;padding:12px 8px}.trip.route:active{background:#1d232c}.trip.route.sel{background:#241a12;outline:1px solid #ff7a1a}.trip.route .play{flex:0 0 auto;color:#ff7a1a;font-weight:800;font-size:13px;white-space:nowrap}.trip.route.sel .play{color:#ffb020}
 </style></head><body><div class="wrap">
-<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v5.7</div>
+<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v5.8</div>
 <div class="toprow"><span>내 트레일블레이저</span><span class="conn" id="conn">○ 콤마 연결 확인 중</span></div>
 <h1 id="state">잠겨 있어요</h1>
 <div class="substate" id="subState">콤마 연결되면 실제 상태가 떠요</div>
@@ -170,9 +170,9 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <section class="page" id="p-road">
 <div class="card livecard" id="prettyCard"><h2>이쁘니모드</h2>
 <div class="livebox" id="prettyBox"><div id="prettyHost" style="position:absolute;inset:0"></div>
-<button class="fsbtn" id="prettyFs">⛶ 전체보기</button><div class="liveph" id="prettyPh"><b>이쁘니모드 대기 중</b><span id="prettyMsg">아래 이쁘니 켜기를 누르면 콤마 웹 이쁘니 화면이 그대로 떠요.</span></div></div>
+<button class="fsbtn" id="prettyFs">✕ 닫기</button><div class="liveph" id="prettyPh"><b>이쁘니모드 대기 중</b><span id="prettyMsg">콤마 웹 이쁘니 화면을 전체화면으로 불러오는 중이에요.</span></div></div>
 <div class="btnrow" style="margin-top:6px"><button class="smallbtn" id="prettyToggle" style="background:#ff7a1a;color:#fff;width:100%">이쁘니 켜기</button></div>
-<p class="sub" style="margin:8px 2px 2px">외부 모니터 이쁘니 화면을 폰에서 그대로 봐요. 그림은 폰이 그리고 콤마는 데이터만 보내요. 전체보기를 누르면 가로로 크게 봐요.</p></div>
+<p class="sub" style="margin:8px 2px 2px">외부 모니터 이쁘니 화면을 폰에서 그대로 봐요. 그림은 폰이 그리고 콤마는 데이터만 보내요. 로드뷰 탭을 누르면 무조건 전체화면으로 열리고, 닫기를 누르면 보던 화면으로 돌아가요.</p></div>
 </section>
 <section class="page on" id="p-car">
 <div class="card"><svg viewBox="5 -42 410 574" id="carSvg">
@@ -380,7 +380,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="setrow"><div><b>타이어 공기압 알림</b><small>공기압이 낮으면 알려줘요.</small></div><button class="tgl on" data-set="타이어 공기압 알림" aria-label="타이어 공기압 알림"><i></i></button></div>
 <div class="setrow"><div><b>주행 종료 알림</b><small>주행이 끝나면 로그 요약을 보내줘요.</small></div><button class="tgl" data-set="주행 종료 알림" aria-label="주행 종료 알림"><i></i></button></div>
 <p class="sub" style="margin:8px 2px 2px">미리보기라 설정은 저장되지 않아요. 실제 연결 후 콤마 설정과 동기화돼요.</p></div>
-<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 5.7</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
+<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 5.8</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
 </section>
 </div>
 <nav class="tabs"><button data-p="p-road">로드뷰</button><button class="on" data-p="p-car">차</button><button data-p="p-map">지도</button><button data-p="p-log">기록</button><button data-p="p-set">설정</button></nav>
@@ -433,8 +433,10 @@ $$('.door,.hood,.trunk').forEach(g=>g.onclick=()=>{const k=g.dataset.k,n=g.datas
 $('#lock').onclick=()=>{locked=true;add('잠금');render()};$('#unlock').onclick=()=>{locked=false;add('잠금 해제');render()};
 $('#start').onclick=()=>{add('원격시동 요청');setTimeout(()=>{running=true;locked=true;add('원격시동 켜짐');render()},700)};
 $('#stop').onclick=()=>{running=false;add('원격시동 꺼짐');render()};
-$$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
- $$('.page').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));if(b.dataset.p==='p-log')connectLive();if(b.dataset.p==='p-map')drawRoute();if(b.dataset.p==='p-road'&&typeof prettyView!=='undefined'&&!prettyView&&!prettyBusy)$('#prettyToggle').click()});
+$$('.tabs button').forEach(b=>b.onclick=()=>{const prev=document.querySelector('.page.on')?.id||'p-car';
+ if(b.dataset.p==='p-road'){if(typeof prettyEnterFull==='function')prettyEnterFull(prev);return}
+ $$('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+ $$('.page').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));if(b.dataset.p==='p-log')connectLive();if(b.dataset.p==='p-map')drawRoute()});
 
 
 // ---- 공조·열선·통풍 조절 (앞좌석·앞뒤 열선은 실제 명령, 나머지는 시뮬레이션) ----
@@ -1326,7 +1328,7 @@ $('#panoAll').onclick=()=>{panoAll=!panoAll;panoApply()};
 async function liveFsToggle(){const card=$('#liveCard'),on=!card.classList.contains('full');card.classList.toggle('full',on);$('#liveFs').textContent=on?'✕ 닫기':'⛶ 전체보기';try{if(on){await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}else{if(document.fullscreenElement)await document.exitFullscreen();screen.orientation.unlock()}}catch(e){}}
 $('#liveFs').onclick=e=>{e.stopPropagation();liveFsToggle()};
 // ---- 이쁘니모드: 콤마 웹 번들을 앱 안에서 직접 실행 ----
-let prettyView=null,prettyBusy=false;
+let prettyView=null,prettyBusy=false,prettyPrevPage='p-car',prettyFull=false;
 function prettyMsg(t,hide){$('#prettyMsg').textContent=t;$('#prettyPh').style.display=hide?'none':'flex'}
 function prettyLabel(){$('#prettyToggle').textContent=prettyView?'이쁘니 끄기':'이쁘니 켜기';
  $('#prettyToggle').style.background=prettyView?'#4a1717':'#ff7a1a';
@@ -1347,20 +1349,34 @@ async function prettyStart(){
   if(!window.CarrotTraversePretty?.createView)throw new Error('번들 없음');
   prettyView=window.CarrotTraversePretty.createView({root:$('#prettyHost'),models:null,target:window,
    socketBase:commaBase.replace(/^http/,'ws'),insetTopRight:0});
-  prettyView.start();prettyMsg('',true);
+  prettyView.start();prettyMsg('',true);if(prettyView.resize)setTimeout(()=>prettyView.resize(),300);
  }catch(e){prettyView=null;prettyMsg('이쁘니 화면을 못 불러왔어요. 콤마가 켜져 있고 폰 테일스케일이 연결됐는지 확인하고 다시 눌러주세요.')}
  prettyBusy=false;prettyLabel()}
 function prettyStop(){if(prettyView){try{prettyView.destroy()}catch(e){}prettyView=null}
- $('#prettyHost').innerHTML='';prettyMsg('다시 보려면 이쁘니 켜기를 눌러주세요.');prettyLabel()}
+ $('#prettyHost').innerHTML='';prettyMsg('로드뷰 탭을 누르면 전체화면으로 다시 열려요.');prettyLabel()}
 $('#prettyToggle').onclick=()=>{prettyView?prettyStop():prettyStart()};
-$('#prettyFs').onclick=async e=>{e.stopPropagation();const card=$('#prettyCard'),on=!card.classList.contains('full');
- card.classList.toggle('full',on);$('#prettyFs').textContent=on?'✕ 닫기':'⛶ 전체보기';
- try{if(on){await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}
- else{if(document.fullscreenElement)await document.exitFullscreen();screen.orientation.unlock()}}catch(err){}
- if(prettyView?.resize)setTimeout(()=>prettyView.resize(),300)};
+// 로드뷰는 무조건 전체화면: 탭을 누른 그 손짓 안에서 바로 열고, 닫으면 보던 탭으로 복귀
+async function prettyEnterFull(prev){
+ if(prev&&prev!=='p-road')prettyPrevPage=prev;
+ $$('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.p==='p-road'));
+ $$('.page').forEach(p=>p.classList.toggle('on',p.id==='p-road'));
+ prettyFull=true;$('#prettyCard').classList.add('full');$('#prettyFs').textContent='✕ 닫기';
+ const fs=document.documentElement.requestFullscreen?document.documentElement.requestFullscreen().catch(()=>{}):Promise.resolve();
+ prettyStart();
+ try{await fs;await screen.orientation.lock('landscape')}catch(err){}
+ if(prettyView?.resize)setTimeout(()=>prettyView.resize(),300)}
+async function prettyExitFull(){
+ if(!prettyFull)return;prettyFull=false;
+ $('#prettyCard').classList.remove('full');prettyStop();
+ const back=prettyPrevPage||'p-car';
+ $$('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.p===back));
+ $$('.page').forEach(p=>p.classList.toggle('on',p.id===back));
+ if(back==='p-log')connectLive();if(back==='p-map')drawRoute();
+ try{if(document.fullscreenElement)await document.exitFullscreen();screen.orientation.unlock()}catch(err){}}
+$('#prettyFs').onclick=e=>{e.stopPropagation();prettyExitFull()};
 
 $('#replayFs').onclick=async e=>{e.stopPropagation();const w=$('#replayWrap'),on=!w.classList.contains('full');w.classList.toggle('full',on);$('#replayFs').textContent=on?'✕ 닫기':'⛶ 전체보기';try{if(on){await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}else{if(document.fullscreenElement)await document.exitFullscreen();screen.orientation.unlock()}}catch(err){}};
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&$('#liveCard').classList.contains('full')){try{screen.orientation.unlock()}catch(e){}}});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){if(prettyFull)prettyExitFull();else if($('#liveCard').classList.contains('full')){try{screen.orientation.unlock()}catch(e){}}}});
 (()=>{const box=$('#liveBox');let dragX=null,dragPos=0;
  box.addEventListener('pointerdown',e=>{if(liveCam!=='360'||panoAll)return;dragX=e.clientX;dragPos=panoPos});
  box.addEventListener('pointermove',e=>{if(dragX==null)return;
@@ -1672,7 +1688,7 @@ $('#pedalPlus').onclick=()=>pedalSet((pedalVal||0)+1);
 pedalLoad();setInterval(pedalLoad,30000);
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='5.7';
+const APP_VER='5.8';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
