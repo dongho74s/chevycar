@@ -30,6 +30,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .seg{display:flex;gap:6px;flex:0 0 auto}.seg button{padding:8px 11px;border-radius:10px;font-size:13px;background:#22272f}
 .seg button.on{background:#ff7a1a}
 .mapbox{border-radius:14px;overflow:hidden;background:#10141a}
+.findcar{margin:2px 2px 8px}.findcar b{font-size:16px}.findcar small{display:block;color:#9aa3ad;font-size:12px;margin-top:2px;line-height:1.4}.findbtns{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:8px;margin-top:8px}.findbtns button{padding:13px 6px;border-radius:13px;font-size:14px}.findbtns .primary{background:#ff7a1a;color:#fff}
 .trip{display:flex;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid #242a31;font-size:14px}
 .trip:last-child{border-bottom:0}.trip small{display:block;color:#9aa3ad;font-size:12px;margin-top:2px}.trip time{color:#9aa3ad;white-space:nowrap}
 .pinS{color:#35d07f;font-weight:800}.pinE{color:#ff4747;font-weight:800}
@@ -282,6 +283,8 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 </section>
 <section class="page" id="p-map">
 <div class="card"><h2>주행 경로</h2>
+<div class="findcar"><b>내차 위치 찾기</b><small id="findCarInfo">아직 받은 차량 위치가 없어요. 콤마가 켜지면 위치가 저장돼요.</small>
+<div class="findbtns"><button id="findCarBtn" class="primary">내차 위치</button><button id="findCarNav">차까지 길안내</button><button id="findCarRefresh">지금 확인</button></div></div>
 <div class="tmap" id="tmap"><div class="metamap" id="metaMap"></div><div class="tiles" id="tiles"></div>
 <svg id="mapSvg" preserveAspectRatio="none"><path id="routeGlow" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path id="routePath" fill="none" stroke="#35c4ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 <circle id="pinStart" r="10" fill="#fff" stroke="#35c4ff" stroke-width="5"/><circle id="pinEnd" r="10" fill="#2f7bff" stroke="#fff" stroke-width="3"/><circle id="pinCur" r="9" fill="#fff" stroke="#ff7a1a" stroke-width="4"/></svg>
@@ -607,7 +610,9 @@ function connectViz(){try{vizWs&&vizWs.close()}catch(e){}
 const SAMPLE_ROUTE=[[37.40,126.85],[37.65,126.95],[37.85,127.05],[37.95,127.12],[37.90,127.25],[37.75,127.35]].map((pt,i)=>[pt[0],pt[1],Date.now()-(5-i)*600000]);
 let mapZoom=null,mapCenter=null,mapFollow=true,playPos=1,playRate=4,playTimer=null,playReal=false,mapLoading=false,mapSelRoute='';
 let logRoutePts=[],logRouteName='';
-function routePts(){return logRoutePts.length>1?logRoutePts:(gpsPts.length>1?gpsPts:SAMPLE_ROUTE)}
+let findCarMode=false,lastGpsAt=0,myPos=null; // 트래커 내차 위치 찾기: 마지막 위치 핀+길안내+지금 확인
+function lastCarPt(){return gpsPts.length?gpsPts[gpsPts.length-1]:null}
+function routePts(){if(findCarMode&&lastCarPt())return [lastCarPt()];return logRoutePts.length>1?logRoutePts:(gpsPts.length?gpsPts:SAMPLE_ROUTE)}
 function hav(a,b){const R=6371,dLa=(b[0]-a[0])*Math.PI/180,dLo=(b[1]-a[1])*Math.PI/180;
  const h=Math.sin(dLa/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLo/2)**2;
  return 2*R*Math.asin(Math.sqrt(h))}
@@ -682,9 +687,9 @@ function drawRoute(){
  setPin('#pinStart',pts[0]);setPin('#pinEnd',pts[pts.length-1]);
  // playback marker at playPos fraction of distance
  const cum=routeCache.cum,total=cum[cum.length-1]||0,target=total*playPos;
- let i=1;while(i<cum.length-1&&cum[i]<target)i++;
- const seg=(cum[i]-cum[i-1])||1,f=Math.min(1,Math.max(0,(target-cum[i-1])/seg));
- const cur=[pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f];
+ let i=1;while(i<cum.length-1&&cum[i]<target)i++;if(i>=pts.length)i=pts.length-1;
+ const seg=(cum[i]-cum[i-1])||1,f=pts.length>1?Math.min(1,Math.max(0,(target-cum[i-1])/seg)):0;
+ const cur=pts.length>1?[pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f]:[pts[0][0],pts[0][1]];
  setPin('#pinCur',cur);
  if(playTimer&&mapFollow&&logRoutePts.length>1){
   const mx=X(cur[1]),my=Y(cur[0]);
@@ -693,10 +698,10 @@ function drawRoute(){
    requestAnimationFrame(()=>drawRoute());return;}}
  const t0=pts[0][2]||0,t1=pts[pts.length-1][2]||0,dur=Math.max(0,t1-t0);
  const curT=t0+dur*playPos;
- const dtH=((pts[i][2]||0)-(pts[i-1][2]||0))/3600000;
+ const dtH=pts.length>1?((pts[i][2]||0)-(pts[i-1][2]||0))/3600000:0;
  const spd=dtH>0?Math.round((cum[i]-cum[i-1])/dtH):0;
- $('#mapDist').textContent=total.toFixed(1)+' km';
- $('#mapWhen').textContent=(logRoutePts.length>1?'실제 경로':(gpsPts.length>1?'주행 경로':'샘플 경로'))+(t0?' · '+new Date(t0).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})+' 주행':'');
+ $('#mapDist').textContent=findCarMode?(myPos&&lastCarPt()?fmtCarDist(hav(myPos,lastCarPt())):'주차 위치'):total.toFixed(1)+' km';
+ $('#mapWhen').textContent=findCarMode?'내차 위치':((logRoutePts.length>1?'실제 경로':(gpsPts.length?'주행 경로':'샘플 경로'))+(t0&&pts.length>1?' · '+new Date(t0).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})+' 주행':''));
  $('#playClock').textContent=curT?new Date(curT).toTimeString().slice(0,5)+' 지점':'- 지점';
  $('#playInfo').textContent='경과 '+fmtDur(dur*playPos)+' / '+fmtDur(dur)+' · 거리 '+(total*playPos).toFixed(1)+'km / '+total.toFixed(1)+'km · 속도 '+spd+'km/h · '+Math.round(playPos*100)+'%';
  $('#statDist').textContent=total.toFixed(1)+' km';
@@ -704,15 +709,17 @@ function drawRoute(){
  $('#statAvg').textContent=(dur>0?Math.round(total/(dur/3600000)):0)+' km/h';
  const sl=$('#playSlider');if(document.activeElement!==sl)sl.value=Math.round(playPos*1000);
  if(mapLoading){}
+ else if(findCarMode)$('#mapNote').textContent=commaOk?'콤마에서 받은 실제 차량 위치예요. 차까지 길안내를 누르면 지도 앱으로 안내해요.':'지도는 마지막으로 확인된 위치예요. 콤마가 켜지면 지금 확인으로 갱신돼요.';
  else if(logRoutePts.length>1)$('#mapNote').textContent='주행기록에서 불러온 실제 GPS 경로예요. 아래 재생 슬라이더로 지점을 옮겨 볼 수 있어요.';
  else if(gpsPts.length>1)$('#mapNote').textContent='실제 위치로 지도에 경로를 그리고 있어요. 출발·도착 핀과 재생 위치만 표시돼요.';
+ else if(gpsPts.length===1)$('#mapNote').textContent='마지막으로 받은 실제 위치예요. 내차 위치를 누르면 크게 보여줘요.';
 }
 function gpsPoint(lat,lon){if(!isFinite(lat)||!isFinite(lon)||(!lat&&!lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
  const pt=[lat,lon,Date.now()],last=gpsPts[gpsPts.length-1];
  if(last&&pt[2]-last[2]<120000&&hav(last,pt)>2)return; // 순간 튐 제외
  if(!last||Math.abs(last[0]-pt[0])>1e-5||Math.abs(last[1]-pt[1])>1e-5){gpsPts.push(pt);if(gpsPts.length>2000)gpsPts.shift()}
  try{localStorage.setItem('chevycar_last_gps',JSON.stringify({pt:[lat,lon],t:Date.now()}))}catch(e){}
- $('#lastLoc').textContent=now();if(!playTimer)playPos=1;drawRoute();}
+ lastGpsAt=Date.now();if(findCarMode){mapCenter=[lat,lon];mapForceMount=true}updateFindCar();if(!playTimer)playPos=1;drawRoute();}
 $('#playSlider').oninput=e=>{playPos=e.target.value/1000;drawRoute();syncVideoToMap(false)};
 function stopPlay(pauseVideo){$('#playBtn').textContent='▶ 재생';if(playTimer){clearInterval(playTimer);playTimer=null}
  if(pauseVideo!==false&&typeof replayRouteId!=='undefined'&&replayRouteId&&replayRouteId===mapSelRoute){const v=$('#replayVid');if(v&&!v.paused)v.pause()}}
@@ -803,6 +810,36 @@ window.addEventListener('resize',drawRoute);
  },{passive:false});
 })();
 
+function fmtCarDist(km){return km<1?Math.round(km*1000)+'m':km.toFixed(1)+'km'}
+function relAgo(t){if(!t)return '';const m=Math.floor((Date.now()-t)/60000);if(m<1)return '방금';if(m<60)return m+'분 전';const h=Math.floor(m/60);if(h<24)return h+'시간 '+(m%60)+'분 전';return Math.floor(h/24)+'일 전'}
+function updateFindCar(){const pt=lastCarPt(),info=$('#findCarInfo');if(!info)return;
+ const nav=$('#findCarNav');if(nav)nav.disabled=!pt;
+ if(!pt){info.textContent='아직 받은 차량 위치가 없어요. 콤마가 켜지면 위치가 저장돼요.';return}
+ const t=lastGpsAt||pt[2]||0;
+ $('#lastLoc').textContent=t?new Date(t).toTimeString().slice(0,8):'마지막 위치';
+ let txt='마지막 확인 '+(t?new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' ('+relAgo(t)+')':'시각 모름');
+ const pf=$('#parkFloor')?.textContent;if(pf&&pf!=='-')txt+=' · 주차 층 '+pf;
+ if(myPos)txt+=' · 내 위치에서 '+fmtCarDist(hav(myPos,pt));
+ txt+=' · '+pt[0].toFixed(5)+', '+pt[1].toFixed(5);
+ if(!commaOk)txt+=' · 콤마 꺼져 있음(마지막 위치)';
+ info.textContent=txt;}
+window.myLocationResult=(lat,lon,err)=>{if(isFinite(lat)&&isFinite(lon)&&(lat||lon)){myPos=[lat,lon];updateFindCar();if(findCarMode)drawRoute()}
+ else if(err){const info=$('#findCarInfo');if(info&&lastCarPt())info.textContent+=' · 내 위치는 못 받았어요'}};
+function askMyPos(){try{if(window.AndroidNav&&AndroidNav.myLocation){AndroidNav.myLocation();return}}catch(e){}
+ try{navigator.geolocation&&navigator.geolocation.getCurrentPosition(p=>myLocationResult(p.coords.latitude,p.coords.longitude),()=>myLocationResult(NaN,NaN,'denied'),{timeout:8000,maximumAge:60000})}catch(e){}}
+function showFindCar(){const pt=lastCarPt();
+ if(!pt){$('#findCarInfo').textContent='아직 받은 차량 위치가 없어요. 콤마를 켜고 지금 확인을 눌러주세요.';connectGps();return}
+ findCarMode=true;stopPlay();mapCenter=[pt[0],pt[1]];mapZoom=16;mapFollow=true;mapForceMount=true;playPos=1;
+ updateFindCar();drawRoute();askMyPos();}
+$('#findCarBtn').onclick=showFindCar;
+$('#findCarNav').onclick=()=>{const pt=lastCarPt();if(!pt){showFindCar();return}
+ const url='https://www.google.com/maps/dir/?api=1&destination='+pt[0]+','+pt[1]+'&travelmode=walking';
+ try{if(window.AndroidNav&&AndroidNav.openUrl){AndroidNav.openUrl(url);return}}catch(e){}
+ window.open(url,'_blank')};
+$('#findCarRefresh').onclick=async()=>{const b=$('#findCarRefresh');b.disabled=true;b.textContent='확인 중…';
+ try{connectGps();if(typeof pollComma==='function')await pollComma();loadParkFloor()}catch(e){}
+ setTimeout(()=>{b.disabled=false;b.textContent='지금 확인';updateFindCar();if(lastCarPt())showFindCar()},1200)};
+setInterval(updateFindCar,30000);
 function gpsFrame(f){if(f.length<41)return;const dv=new DataView(f.buffer,f.byteOffset,f.byteLength);
  if(String.fromCharCode(...f.slice(0,4))!=='CVS1'||f[4]!==7)return;
  gpsPoint(dv.getFloat64(8,true),dv.getFloat64(16,true));}
@@ -820,12 +857,13 @@ function connectGps(){try{gpsWs&&gpsWs.close()}catch(e){}
  }catch(e){}};
  gpsWs.onclose=()=>{if(commaOk)setTimeout(connectGps,8000)};}
 try{const lg=JSON.parse(localStorage.getItem('chevycar_last_gps')||'null');
- if(lg&&lg.pt){gpsPts=[[lg.pt[0],lg.pt[1],lg.t||Date.now()]];drawRoute();$('#lastLoc').textContent='마지막 위치';
+ if(lg&&lg.pt){gpsPts=[[lg.pt[0],lg.pt[1],lg.t||Date.now()]];lastGpsAt=lg.t||0;mapCenter=[lg.pt[0],lg.pt[1]];updateFindCar();drawRoute();
   $('#mapNote').textContent='마지막으로 받은 실제 위치예요. 새 위치가 들어오면 갱신돼요.'}}catch(e){}
+updateFindCar();
 drawRoute();
 // ---- 주차 층: 콤마가 경사로 높이로 센 지하 층 ----
 async function loadParkFloor(){try{const r=await fetchT(commaBase+'/api/parking_floor',4000);const j=await r.json();
- const f=j&&j.parkedFloor;$('#parkFloor').textContent=f&&f.level<0?'지하 '+(-f.level)+'층':'지상/모름'}catch(e){}}
+ const f=j&&j.parkedFloor;$('#parkFloor').textContent=!f?'모름':(f.level<0?'지하 '+(-f.level)+'층':(f.level>0?'지상 '+f.level+'층':'지상'));updateFindCar()}catch(e){}}
 loadParkFloor();setInterval(loadParkFloor,60000);
 
 // ---- 충격 기록: 콤마 /api/shock_events (최신순 최대 50건) ----
@@ -1129,7 +1167,7 @@ async function loadLogRoute(rt){
  if(!rt)return;
  const token=++mapLoadToken;
  const note=$('#mapNote');
- mapSelRoute=rt.route;mapCenter=null;mapZoom=null;mapFollow=true;mapListSig='';renderMapRouteList();
+ findCarMode=false;mapSelRoute=rt.route;mapCenter=null;mapZoom=null;mapFollow=true;mapListSig='';renderMapRouteList();
  // 영상 재생쪽도 같은 기록으로 맞춰둔다 (기다리지 않음)
  if(typeof prepareReplay==='function')prepareReplay(rt,true);
  const cacheKey='chevycar_route2_'+rt.route;
@@ -1446,7 +1484,7 @@ $('#pedalPlus').onclick=()=>pedalSet((pedalVal||0)+1);
 pedalLoad();setInterval(pedalLoad,30000);
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='5.1';
+const APP_VER='5.2';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';

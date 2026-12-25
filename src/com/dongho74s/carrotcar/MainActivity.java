@@ -1,7 +1,7 @@
 package com.dongho74s.carrotcar;
 import android.app.Activity; import android.os.*; import android.webkit.*; import android.view.KeyEvent; import android.graphics.Color;
 import android.bluetooth.*; import android.bluetooth.le.*; import android.content.*; import android.content.pm.PackageManager;
-import java.util.*; import java.io.*; import java.net.*; import android.net.Uri; import android.provider.Settings;
+import java.util.*; import java.io.*; import java.net.*; import android.net.Uri; import android.provider.Settings; import android.location.*;
 public class MainActivity extends Activity {
  WebView w; BluetoothAdapter adapter; BluetoothLeScanner scanner; BluetoothGatt gatt; boolean scanning=false;
  Handler handler=new Handler(Looper.getMainLooper()); String pendingUpdateUrl=null; boolean downloading=false;
@@ -131,6 +131,43 @@ public class MainActivity extends Activity {
    }).start();
   }
  }
+
+ public class NavBridge {
+  // 내차 위치 찾기: 지도 앱 길안내 열기 + 폰 위치(차까지 거리 계산용)
+  @JavascriptInterface public void openUrl(final String url){
+   handler.post(()->{ try{ Intent it=new Intent(Intent.ACTION_VIEW,Uri.parse(url)); it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(it); }catch(Exception e){} });
+  }
+  @JavascriptInterface public void myLocation(){
+   handler.post(()->{
+     if(checkSelfPermission("android.permission.ACCESS_FINE_LOCATION")!=PackageManager.PERMISSION_GRANTED
+        && checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION")!=PackageManager.PERMISSION_GRANTED){
+       requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION","android.permission.ACCESS_COARSE_LOCATION"},9);
+       js("window.myLocationResult&&myLocationResult(NaN,NaN,'permission')"); return; }
+     try{
+       LocationManager lm=(LocationManager)getSystemService(Context.LOCATION_SERVICE);
+       Location best=null;
+       for(String prov:new String[]{LocationManager.GPS_PROVIDER,LocationManager.NETWORK_PROVIDER,LocationManager.PASSIVE_PROVIDER}){
+         try{ Location l=lm.getLastKnownLocation(prov); if(l!=null&&(best==null||l.getTime()>best.getTime())) best=l; }catch(Exception e){}
+       }
+       if(best!=null) js("window.myLocationResult&&myLocationResult("+best.getLatitude()+","+best.getLongitude()+",'')");
+       // 최신 위치 한 번 더 요청 (있으면 갱신)
+       LocationListener once=new LocationListener(){
+         public void onLocationChanged(Location l){ js("window.myLocationResult&&myLocationResult("+l.getLatitude()+","+l.getLongitude()+",'')");
+           try{ lm.removeUpdates(this); }catch(Exception e){} }
+         public void onProviderDisabled(String p){}
+         public void onProviderEnabled(String p){}
+         public void onStatusChanged(String p,int st,Bundle ex){}
+       };
+       boolean asked=false;
+       for(String prov:new String[]{LocationManager.GPS_PROVIDER,LocationManager.NETWORK_PROVIDER}){
+         try{ if(lm.isProviderEnabled(prov)){ lm.requestLocationUpdates(prov,0,0,once); asked=true; } }catch(Exception e){}
+       }
+       if(best==null&&!asked) js("window.myLocationResult&&myLocationResult(NaN,NaN,'unavailable')");
+       handler.postDelayed(()->{ try{ lm.removeUpdates(once); }catch(Exception e){} },15000);
+     }catch(Exception e){ js("window.myLocationResult&&myLocationResult(NaN,NaN,'error')"); }
+   });
+  }
+ }
  protected void onResume(){ super.onResume();
    if(pendingUpdateUrl!=null && (Build.VERSION.SDK_INT<26 || getPackageManager().canRequestPackageInstalls())){
      String u=pendingUpdateUrl; pendingUpdateUrl=null; startUpdate(u); } }
@@ -141,7 +178,7 @@ public class MainActivity extends Activity {
   s.setAllowUniversalAccessFromFileURLs(true);
   s.setLoadWithOverviewMode(true); s.setUseWideViewPort(true); s.setBuiltInZoomControls(false);
   w.setWebViewClient(new WebViewClient()); w.setWebChromeClient(new WebChromeClient());
-  w.addJavascriptInterface(new B1Bridge(),"AndroidB1"); w.addJavascriptInterface(new UpdateBridge(),"AndroidUpdate"); w.addJavascriptInterface(new HttpBridge(),"AndroidHttp");
+  w.addJavascriptInterface(new B1Bridge(),"AndroidB1"); w.addJavascriptInterface(new UpdateBridge(),"AndroidUpdate"); w.addJavascriptInterface(new HttpBridge(),"AndroidHttp"); w.addJavascriptInterface(new NavBridge(),"AndroidNav");
   setContentView(w);
   try{ w.loadUrl("file:///android_asset/index.html"); }
   catch(Exception e){ w.loadData("<body style='background:#0b0d10;color:#fff'>load error</body>","text/html","utf-8"); }
