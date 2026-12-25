@@ -279,6 +279,10 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div style="display:flex;align-items:center;gap:6px"><button class="smallbtn" id="pedalMinus">−</button><b id="pedalVal" style="min-width:44px;text-align:center">-</b><button class="smallbtn" id="pedalPlus">+</button></div></div>
 <div class="setrow"><div><b>트렁크</b><small id="trunkNote">신호 확인 중</small></div><b id="trunkVal">-</b></div>
 <p class="sub" style="margin:8px 2px 2px">페달 탭은 주차에서 전압 확인 뒤 켜는 설정이에요. 기본 꺼짐(0)이고, 바꾸면 콤마에 바로 저장돼요. 트렁크는 B1 신호가 잡힐 때만 실제 상태로 표시하고, 안 잡히면 미검출로 표시해요.</p></div>
+<div class="card"><div class="shead"><h2>펌웨어</h2><span class="shockstate" id="fwState">확인 중</span></div>
+<div class="setrow"><div><b>B1 보드</b><small id="fwB1Note">확인 중</small></div><button class="smallbtn" id="fwB1Btn" disabled>업데이트</button></div>
+<div class="setrow"><div><b>페달 박스</b><small id="fwPedalNote">확인 중</small></div><button class="smallbtn" id="fwPedalBtn" disabled>업데이트</button></div>
+<p class="sub" style="margin:8px 2px 2px">주차+P단+속도 0에서만 올라가요. B1은 세워 두면 저절로도 올라가고, 실패하면 앞 펌웨어로 돌아와요.</p></div>
 <div class="card"><h2>최근 변화</h2><div class="hist" id="hist"></div></div>
 </section>
 <section class="page" id="p-map">
@@ -918,6 +922,45 @@ async function loadShockEvents(){
 }
 $('#shockRefresh').onclick=()=>loadShockEvents();
 loadShockEvents();setInterval(loadShockEvents,60000);
+// ---- 펌웨어 카드: B1(/api/lowcan/board) + 페달(/api/pedal) ----
+let fwB1Latest=null,fwPedalImage=null,fwCsrf=null;
+async function loadFirmware(){
+ try{
+  const [br,pr]=await Promise.all([fetchT(commaBase+'/api/lowcan/board',4000).catch(()=>null),
+                                   fetchT(commaBase+'/api/pedal',6000).catch(()=>null)]);
+  let any=false;
+  if(br){const b=await br.json().catch(()=>null);
+   if(b){any=true;fwB1Latest=b.latest||null;
+    const st=b.update?.state,pct=b.update?.percent;
+    $('#fwB1Note').textContent='지금 '+(b.firmware||'모름')+(b.latest?' · 새것 '+b.latest:' · 최신')+
+      (st==='sending'?' · 올리는 중 '+(pct??0)+'%':st==='restarting'?' · 다시 켜지는 중':st==='failed'?' · 실패, 다시 시도해요':'');
+    $('#fwB1Btn').disabled=!b.latest||st==='sending'||st==='restarting';}}
+  if(pr){const j=await pr.json().catch(()=>null);
+   if(j){any=true;fwCsrf=j.csrf||fwCsrf;const f=j.firmware||{};fwPedalImage=f.latest||j.image||null;
+    $('#fwPedalNote').textContent=j.connected?('지금 '+(f.current||'모름')+(f.latest?' · 새것 '+f.latest:'')+
+      (f.job_state==='running'?' · 올리는 중 '+(f.progress??0)+'%':f.ready?' · '+({drive:'P단이 아니에요',off:'시동 켜고 P단에서',absent:'페달 없음',unknown:'상태 모름'}[f.ready]||f.ready):' · 올릴 수 있어요'))
+      :'페달이 안 보여요';
+    $('#fwPedalBtn').disabled=!(j.connected&&f.update_available&&!f.ready&&f.job_state!=='running');}}
+  $('#fwState').textContent=any?'연결됨':'콤마 연결 안 됨';
+ }catch(e){$('#fwState').textContent='확인할 수 없어요'}
+}
+$('#fwB1Btn').onclick=async()=>{
+ if(!confirm('B1 펌웨어를 '+(fwB1Latest||'새것')+'으로 올릴까요? 주차+P단+속도 0에서만 돼요.'))return;
+ try{const r=await fetch(commaBase+'/api/lowcan/board/update',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const j=await r.json().catch(()=>({}));
+  alert(r.ok&&j.ok?'올리기 시작했어요.':('못 올려요: '+({driving:'주차+P단+속도 0이 아니에요',latest:'이미 최신이에요',offline:'보드가 안 붙어 있어요',busy:'다른 명령 중이에요'}[j.error]||j.error||'알 수 없음')));
+ }catch(e){alert('콤마에 연결 안 돼요')}
+ loadFirmware()};
+$('#fwPedalBtn').onclick=async()=>{
+ if(!confirm('페달 펌웨어를 올릴까요? P단+엔진 꺼짐에서만 되고, 올리는 동안 가속페달이 안 먹어요.'))return;
+ try{const r=await fetch(commaBase+'/api/pedal',{method:'POST',headers:{'Content-Type':'application/json','X-HL-CSRF':fwCsrf||''},
+   body:JSON.stringify({action:'flash',image:fwPedalImage,confirmed:true})});
+  const j=await r.json().catch(()=>({}));
+  alert(r.ok&&j.ok?'올리기 시작했어요.':('못 올려요: '+(j.code||j.error||'알 수 없음')));
+ }catch(e){alert('콤마에 연결 안 돼요')}
+ loadFirmware()};
+loadFirmware();setInterval(loadFirmware,15000);
+
 
 // ---- 주행기록 실제 경로: qlog에서 GPS만 뽑아 지도에 표시 ----
 let mapRoutes=[],mapListSig='';
@@ -1557,7 +1600,7 @@ $('#pedalPlus').onclick=()=>pedalSet((pedalVal||0)+1);
 pedalLoad();setInterval(pedalLoad,30000);
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='5.4';
+const APP_VER='5.5';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
