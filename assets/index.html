@@ -154,7 +154,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .mfold button.on{background:#ff7a1a;color:#fff}
 .trip.route{cursor:pointer;border-radius:12px;padding:12px 8px}.trip.route:active{background:#1d232c}.trip.route.sel{background:#241a12;outline:1px solid #ff7a1a}.trip.route .play{flex:0 0 auto;color:#ff7a1a;font-weight:800;font-size:13px;white-space:nowrap}.trip.route.sel .play{color:#ffb020}
 </style></head><body><div class="wrap">
-<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v4.4</div>
+<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v4.5</div>
 <div class="toprow"><span>내 트레일블레이저</span><span class="conn" id="conn">○ 콤마 연결 확인 중</span></div>
 <h1 id="state">잠겨 있어요</h1>
 <div class="substate" id="subState">콤마 연결되면 실제 상태가 떠요</div>
@@ -354,7 +354,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="setrow"><div><b>타이어 공기압 알림</b><small>공기압이 낮으면 알려줘요.</small></div><button class="tgl on" data-set="타이어 공기압 알림" aria-label="타이어 공기압 알림"><i></i></button></div>
 <div class="setrow"><div><b>주행 종료 알림</b><small>주행이 끝나면 로그 요약을 보내줘요.</small></div><button class="tgl" data-set="주행 종료 알림" aria-label="주행 종료 알림"><i></i></button></div>
 <p class="sub" style="margin:8px 2px 2px">미리보기라 설정은 저장되지 않아요. 실제 연결 후 콤마 설정과 동기화돼요.</p></div>
-<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 4.4</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
+<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 4.5</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
 </section>
 </div>
 <nav class="tabs"><button class="on" data-p="p-car">차</button><button data-p="p-map">지도</button><button data-p="p-log">기록</button><button data-p="p-set">설정</button></nav>
@@ -527,7 +527,7 @@ function setConn(ok,msg){commaOk=ok;$('#conn').textContent=ok?'● 콤마 연결
  $('#connStatus').textContent=msg;}
 async function fetchT(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||4000);
  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error(r.status);return r}finally{clearTimeout(t)}}
-function beBit(d,bit){return (d[bit>>3]>>(7-(bit&7)))&1}
+function beBit(d,bit){return (d[bit>>3]>>(bit&7))&1} // DBC big-endian bit numbering: bit8=byte1 0x01, bit9=0x02, bit10=0x04, bit23=byte2 0x80 (0x12A doors)
 function applyCan(addr,d){const now=Date.now(),wasFresh=canFresh();
  const touch=()=>{real.at=now};
  if(addr===0x140&&d.length>=1){touch();const f=!!(d[0]&0x90),r=!!(d[0]&0x40);
@@ -1266,7 +1266,7 @@ $('#replayNext').onclick=()=>replayJump(replayIdx+1);
 $('#replayVid').onerror=()=>{$('#replayMsg').textContent='영상을 불러오지 못했어요. 콤마 연결을 확인하고 다시 골라주세요.'};
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='4.4';
+const APP_VER='4.5';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
