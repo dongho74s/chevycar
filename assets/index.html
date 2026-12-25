@@ -12,7 +12,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .stat small{color:#9aa3ad;font-size:12px}.stat b{display:block;font-size:16px;margin-top:1px;white-space:nowrap}
 .hist div{display:flex;justify-content:space-between;gap:12px;padding:10px 2px;border-bottom:1px solid #242a31;font-size:14px}
 .hist time{color:#9aa3ad;white-space:nowrap}h2{font-size:17px;margin:4px 2px 8px}
-.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(430px,100%);display:grid;grid-template-columns:repeat(4,1fr);background:#12151a;border-top:1px solid #242a31}
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(430px,100%);display:grid;grid-template-columns:repeat(5,1fr);background:#12151a;border-top:1px solid #242a31}
 .tabs button{border-radius:0;background:none;padding:13px 0 16px;font-size:13px;color:#9aa3ad}.tabs button.on{color:#ff7a1a;background:none}
 .page{display:none}.page.on{display:block}.psi{cursor:pointer}.psi text{font-size:30px;font-weight:800;fill:#fff;text-anchor:middle}
 .psi rect{fill:#05070a;stroke:#333c46;rx:10}.psi.low text{fill:#ff4747}.psi.low rect{stroke:#ff4747}
@@ -162,11 +162,18 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .shocklatest .sub2{display:block;color:#9aa3ad;font-size:12px;margin-top:2px}
 .trip.route{cursor:pointer;border-radius:12px;padding:12px 8px}.trip.route:active{background:#1d232c}.trip.route.sel{background:#241a12;outline:1px solid #ff7a1a}.trip.route .play{flex:0 0 auto;color:#ff7a1a;font-weight:800;font-size:13px;white-space:nowrap}.trip.route.sel .play{color:#ffb020}
 </style></head><body><div class="wrap">
-<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v4.8</div>
+<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v5.7</div>
 <div class="toprow"><span>내 트레일블레이저</span><span class="conn" id="conn">○ 콤마 연결 확인 중</span></div>
 <h1 id="state">잠겨 있어요</h1>
 <div class="substate" id="subState">콤마 연결되면 실제 상태가 떠요</div>
 <div class="chips"><span class="pill" id="pillEngine">엔진 확인 중</span><span class="pill" id="pillGear">기어 -</span><span class="pill" id="pillTemp">실외 --°C</span><span class="pill" id="pillLive">실시간 대기</span></div>
+<section class="page" id="p-road">
+<div class="card livecard" id="prettyCard"><h2>이쁘니모드</h2>
+<div class="livebox" id="prettyBox"><div id="prettyHost" style="position:absolute;inset:0"></div>
+<button class="fsbtn" id="prettyFs">⛶ 전체보기</button><div class="liveph" id="prettyPh"><b>이쁘니모드 대기 중</b><span id="prettyMsg">아래 이쁘니 켜기를 누르면 콤마 웹 이쁘니 화면이 그대로 떠요.</span></div></div>
+<div class="btnrow" style="margin-top:6px"><button class="smallbtn" id="prettyToggle" style="background:#ff7a1a;color:#fff;width:100%">이쁘니 켜기</button></div>
+<p class="sub" style="margin:8px 2px 2px">외부 모니터 이쁘니 화면을 폰에서 그대로 봐요. 그림은 폰이 그리고 콤마는 데이터만 보내요. 전체보기를 누르면 가로로 크게 봐요.</p></div>
+</section>
 <section class="page on" id="p-car">
 <div class="card"><svg viewBox="5 -42 410 574" id="carSvg">
 <defs>
@@ -279,10 +286,6 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div style="display:flex;align-items:center;gap:6px"><button class="smallbtn" id="pedalMinus">−</button><b id="pedalVal" style="min-width:44px;text-align:center">-</b><button class="smallbtn" id="pedalPlus">+</button></div></div>
 <div class="setrow"><div><b>트렁크</b><small id="trunkNote">신호 확인 중</small></div><b id="trunkVal">-</b></div>
 <p class="sub" style="margin:8px 2px 2px">페달 탭은 주차에서 전압 확인 뒤 켜는 설정이에요. 기본 꺼짐(0)이고, 바꾸면 콤마에 바로 저장돼요. 트렁크는 B1 신호가 잡힐 때만 실제 상태로 표시하고, 안 잡히면 미검출로 표시해요.</p></div>
-<div class="card"><div class="shead"><h2>펌웨어</h2><span class="shockstate" id="fwState">확인 중</span></div>
-<div class="setrow"><div><b>B1 보드</b><small id="fwB1Note">확인 중</small></div><button class="smallbtn" id="fwB1Btn" disabled>업데이트</button></div>
-<div class="setrow"><div><b>페달 박스</b><small id="fwPedalNote">확인 중</small></div><button class="smallbtn" id="fwPedalBtn" disabled>업데이트</button></div>
-<p class="sub" style="margin:8px 2px 2px">주차+P단+속도 0에서만 올라가요. B1은 세워 두면 저절로도 올라가고, 실패하면 앞 펌웨어로 돌아와요.</p></div>
 <div class="card"><h2>최근 변화</h2><div class="hist" id="hist"></div></div>
 </section>
 <section class="page" id="p-map">
@@ -298,7 +301,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="playbox"><div class="prow"><b>주행 재생</b><span class="sub" id="playClock">- 지점</span></div>
 <div class="sub" id="playInfo" style="margin:4px 0">경과 - · 거리 - · 속도 -</div>
 <input type="range" id="playSlider" min="0" max="1000" value="1000">
-<div class="pbtns"><button id="playBtn">▶ 재생</button><button id="playAgain">↻ 다시보기</button><button data-rate="0" class="rate on">10초 전체</button><button data-rate="1" class="rate">1×</button><button data-rate="2" class="rate">2×</button><button data-rate="4" class="rate on">4×</button><button data-rate="8" class="rate">8×</button><button data-rate="16" class="rate">16×</button></div></div>
+<div class="pbtns"><button id="playBtn">▶ 재생</button><button id="playAgain">↻ 다시보기</button></div></div>
 <div class="grid" style="margin-top:8px">
 <div class="stat"><small>최근 주행 거리</small><b id="statDist">-</b></div>
 <div class="stat"><small>주행 시간</small><b id="statTime">-</b></div>
@@ -324,11 +327,6 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="panoctl" id="panoCtl"><b>전방</b><input type="range" id="panoSlider" min="0" max="1000" value="500"><b>실내</b><button id="panoAll">360° 전체</button></div>
 <div class="cambtns"><button data-cam="road" class="on">전방</button><button data-cam="wideRoad">광각</button><button data-cam="driver">실내</button><button data-cam="360">360도</button></div><div class="btnrow" style="margin-top:6px"><button class="smallbtn" id="liveToggle" style="background:#ff7a1a;color:#fff;width:100%">라이브 켜기</button></div>
 <p class="sub" style="margin:8px 2px 2px">콤마 웹당근 라이브 영상을 가져와요. 360도는 전방·광각과 실내가 이어져 있어 영상이나 슬라이드바를 좌우로 계속 밀면 빙글빙글 돌아가요. 카메라는 앞·실내 2대라 뒤·옆은 없어요. 다른 기기에서 보고 있으면 연결이 막힐 수 있어요.</p></div>
-<div class="card livecard" id="prettyCard"><h2>이쁘니모드</h2>
-<div class="livebox" id="prettyBox"><div id="prettyHost" style="position:absolute;inset:0"></div>
-<button class="fsbtn" id="prettyFs">⛶ 전체보기</button><div class="liveph" id="prettyPh"><b>이쁘니모드 대기 중</b><span id="prettyMsg">아래 이쁘니 켜기를 누르면 콤마 웹 이쁘니 화면이 그대로 떠요.</span></div></div>
-<div class="btnrow" style="margin-top:6px"><button class="smallbtn" id="prettyToggle" style="background:#ff7a1a;color:#fff;width:100%">이쁘니 켜기</button></div>
-<p class="sub" style="margin:8px 2px 2px">외부 모니터 이쁘니 화면을 폰에서 그대로 봐요. 그림은 폰이 그리고 콤마는 데이터만 보내요. 전체보기를 누르면 가로로 크게 봐요.</p></div>
 <div class="card"><h2>주행기록 재생</h2>
 <select class="routesel" id="replayRoute"><option value="">콤마 연결되면 주행기록이 떠요</option></select>
 <div class="replaywrap" id="replayWrap"><video class="replayvid" id="replayVid" controls playsinline preload="auto"></video><button class="fsbtn" id="replayFs">⛶ 전체보기</button></div>
@@ -353,6 +351,10 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="setrow"><div><b id="b1State">연결 안 됨</b><small id="b1Detail">B1 모듈을 찾아 연결해요. 실기기 확인 전이에요.</small></div></div>
 <div class="btnrow" style="margin-top:8px"><button class="smallbtn" id="b1Scan">B1 찾기</button><button class="smallbtn" id="b1Disc">연결 끊기</button></div>
 <div id="b1List" style="margin-top:8px"></div></div>
+<div class="card"><div class="shead"><h2>펌웨어</h2><span class="shockstate" id="fwState">확인 중</span></div>
+<div class="setrow"><div><b>B1 보드</b><small id="fwB1Note">확인 중</small></div><button class="smallbtn" id="fwB1Btn" disabled>업데이트</button></div>
+<div class="setrow"><div><b>페달 박스</b><small id="fwPedalNote">확인 중</small></div><button class="smallbtn" id="fwPedalBtn" disabled>업데이트</button></div>
+<p class="sub" style="margin:8px 2px 2px">주차+P단+속도 0에서만 올라가요. B1은 세워 두면 저절로도 올라가고, 실패하면 앞 펌웨어로 돌아와요.</p></div>
 <div class="card"><h2>COMMA SETTING</h2>
 <p class="sub" style="margin:4px 2px 8px">큰 목록만 보여요. 보고 싶은 목록을 누르면 그 목록만 펼쳐져요. 검색하면 맞는 목록이 자동으로 펼쳐져요. 바꾸면 바로 콤마에 저장돼요. 주행 중에는 조향·제동 설정을 바꾸지 마세요.</p>
 <input id="wsSearch" style="width:100%;box-sizing:border-box;padding:12px;border-radius:11px;border:1px solid #2a333f;background:#0b0d10;color:#fff;font-size:15px" placeholder="설정 검색 (예: 자동추월, KpV, HUD)">
@@ -378,10 +380,10 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="setrow"><div><b>타이어 공기압 알림</b><small>공기압이 낮으면 알려줘요.</small></div><button class="tgl on" data-set="타이어 공기압 알림" aria-label="타이어 공기압 알림"><i></i></button></div>
 <div class="setrow"><div><b>주행 종료 알림</b><small>주행이 끝나면 로그 요약을 보내줘요.</small></div><button class="tgl" data-set="주행 종료 알림" aria-label="주행 종료 알림"><i></i></button></div>
 <p class="sub" style="margin:8px 2px 2px">미리보기라 설정은 저장되지 않아요. 실제 연결 후 콤마 설정과 동기화돼요.</p></div>
-<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 5.4</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
+<div class="card"><div class="setrow"><div><b>ChevyCar</b><small id="appVer">버전 5.7</small></div><button class="smallbtn" id="updateCheck">업데이트 확인</button></div><p class="sub" id="updateMsg" style="margin:4px 2px 8px"></p></div>
 </section>
 </div>
-<nav class="tabs"><button class="on" data-p="p-car">차</button><button data-p="p-map">지도</button><button data-p="p-log">기록</button><button data-p="p-set">설정</button></nav>
+<nav class="tabs"><button data-p="p-road">로드뷰</button><button class="on" data-p="p-car">차</button><button data-p="p-map">지도</button><button data-p="p-log">기록</button><button data-p="p-set">설정</button></nav>
 <link rel="stylesheet" href="hatch-maps.css"><script src="hatch-maps.js"></script>
 <script>/* fzstd (MIT) - zstd decompress for qlog */
 !function(f){typeof module!='undefined'&&typeof exports=='object'?module.exports=f():typeof define!='undefined'&&define.amd?define(['fzstd',f]):(typeof self!='undefined'?self:this).fzstd=f()}(function(){var _e={};"use strict";var r=ArrayBuffer,t=Uint8Array,e=Uint16Array,n=Int16Array,a=Uint32Array,s=Int32Array,i=function(r,e,n){if(t.prototype.slice)return t.prototype.slice.call(r,e,n);(null==e||e<0)&&(e=0),(null==n||n>r.length)&&(n=r.length);var a=new t(n-e);return a.set(r.subarray(e,n)),a},o=function(r,e,n,a){if(t.prototype.fill)return t.prototype.fill.call(r,e,n,a);for((null==n||n<0)&&(n=0),(null==a||a>r.length)&&(a=r.length);n<a;++n)r[n]=e;return r},u=function(r,e,n,a){if(t.prototype.copyWithin)return t.prototype.copyWithin.call(r,e,n,a);for((null==n||n<0)&&(n=0),(null==a||a>r.length)&&(a=r.length);n<a;)r[e++]=r[n++]};_e.ZstdErrorCode={InvalidData:0,WindowSizeTooLarge:1,InvalidBlockType:2,FSEAccuracyTooHigh:3,DistanceTooFarBack:4,UnexpectedEOF:5};var h=["invalid zstd data","window size too large (>2046MB)","invalid block type","FSE accuracy too high","match distance too far back","unexpected EOF"],f=function(r,t,e){var n=Error(t||h[r]);if(n.code=r,Error.captureStackTrace&&Error.captureStackTrace(n,f),!e)throw n;return n},l=function(r,t,e){for(var n=0,a=0;n<e;++n)a|=r[t++]<<(n<<3);return a},v=function(r,t){return(r[t]|r[t+1]<<8|r[t+2]<<16|r[t+3]<<24)>>>0},c=function(r,e){var n=r[0]|r[1]<<8|r[2]<<16;if(3126568==n&&253==r[3]){var a=r[4],i=a>>5&1,o=a>>2&1,u=3&a,h=a>>6;8&a&&f(0);var c=6-i,b=3==u?4:u,y=l(r,c,b),p=h?1<<h:i,w=l(r,c+=b,p)+(1==h&&256),g=w;if(!i){var d=1<<10+(r[5]>>3);g=d+(d>>3)*(7&r[5])}g>2145386496&&f(1);var m=new t((1==e?w||g:e?0:g)+12);return m[0]=1,m[4]=4,m[8]=8,{b:c+p,y:0,l:0,d:y,w:e&&1!=e?e:m.subarray(12),e:g,o:new s(m.buffer,0,3),u:w,c:o,m:Math.min(131072,g)}}if(25481893==(n>>4|r[3]<<20))return v(r,4)+8;f(0)},b=function(r){for(var t=0;1<<t<=r;++t);return t-1},y=function(a,s,i){var o=4+(s<<3),u=5+(15&a[s]);u>i&&f(3);for(var h=1<<u,l=h,v=-1,c=-1,y=-1,p=h,w=new r(512+(h<<2)),g=new n(w,0,256),d=new e(w,0,256),m=new e(w,512,h),z=512+(h<<1),E=new t(w,z,h),k=new t(w,z+h);v<255&&l>0;){var A=b(l+1),T=o>>3,x=(1<<A+1)-1,F=(a[T]|a[T+1]<<8|a[T+2]<<16)>>(7&o)&x,S=(1<<A)-1,B=x-l-1,I=F&S;if(I<B?(o+=A,F=I):(o+=A+1,F>S&&(F-=B)),g[++v]=--F,-1==F?(l+=F,E[--p]=v):l-=F,!F)do{var U=o>>3;c=(a[U]|a[U+1]<<8)>>(7&o)&3,o+=2,v+=c}while(3==c)}(v>255||l)&&f(0);for(var D=0,M=(h>>1)+(h>>3)+3,W=h-1,O=0;O<=v;++O){var j=g[O];if(j<1)d[O]=-j;else for(y=0;y<j;++y){E[D]=O;do{D=D+M&W}while(D>=p)}}for(D&&f(0),y=0;y<h;++y){var C=d[E[y]]++,H=k[y]=u-b(C);m[y]=(C<<H)-h}return[o+7>>3,{b:u,s:E,n:k,t:m}]},p=function(r,n){var a=0,s=-1,i=new t(292),u=r[n],h=i.subarray(0,256),l=i.subarray(256,268),v=new e(i.buffer,268);if(u<128){var c=y(r,n+1,6),p=c[1],w=c[0]<<3,g=r[n+=u];g||f(0);for(var d=0,m=0,z=p.b,E=z,k=(++n<<3)-8+b(g);!((k-=z)<w);){var A=k>>3;if(h[++s]=p.s[d+=(r[A]|r[A+1]<<8)>>(7&k)&(1<<z)-1],(k-=E)<w)break;h[++s]=p.s[m+=(r[A=k>>3]|r[A+1]<<8)>>(7&k)&(1<<E)-1],z=p.n[d],d=p.t[d],E=p.n[m],m=p.t[m]}++s>255&&f(0)}else{for(s=u-127;a<s;a+=2){var T=r[++n];h[a]=T>>4,h[a+1]=15&T}++n}var x=0;for(a=0;a<s;++a)(I=h[a])>11&&f(0),x+=I&&1<<I-1;var F=b(x)+1,S=1<<F,B=S-x;for(B&B-1&&f(0),h[s++]=b(B)+1,a=0;a<s;++a){var I;++l[h[a]=(I=h[a])&&F+1-I]}var U=new t(S<<1),D=U.subarray(0,S),M=U.subarray(S);for(v[F]=0,a=F;a>0;--a){var W=v[a];o(M,a,W,v[a-1]=W+l[a]*(1<<F-a))}for(v[0]!=S&&f(0),a=0;a<s;++a){var O=h[a];if(O){var j=v[O];o(D,a,j,v[O]=j+(1<<F-O))}}return[n,{n:M,b:F,s:D}]},w=y(new t([81,16,99,140,49,198,24,99,12,33,196,24,99,102,102,134,70,146,4]),0,6)[1],g=y(new t([33,20,196,24,99,140,33,132,16,66,8,33,132,16,66,8,33,68,68,68,68,68,68,68,68,36,9]),0,6)[1],d=y(new t([32,132,16,66,102,70,68,68,68,68,36,73,2]),0,5)[1],m=function(r,t){for(var e=r.length,n=new s(e),a=0;a<e;++a)n[a]=t,t+=1<<r[a];return n},z=new t(new s([0,0,0,0,16843009,50528770,134678020,202050057,269422093]).buffer,0,36),E=m(z,0),k=new t(new s([0,0,0,0,0,0,0,0,16843009,50528770,117769220,185207048,252579084,16]).buffer,0,53),A=m(k,3),T=function(r,t,e){var n=r.length,a=t.length,s=r[n-1],i=(1<<e.b)-1,o=-e.b;s||f(0);for(var u=0,h=e.b,l=(n<<3)-8+b(s)-h,v=-1;l>o&&v<a;){var c=l>>3;t[++v]=e.s[u=(u<<h|(r[c]|r[c+1]<<8|r[c+2]<<16)>>(7&l))&i],l-=h=e.n[u]}l==o&&v+1==a||f(0)},x=function(r,t,e){var n=6,a=t.length+3>>2,s=a<<1,i=a+s;T(r.subarray(n,n+=r[0]|r[1]<<8),t.subarray(0,a),e),T(r.subarray(n,n+=r[2]|r[3]<<8),t.subarray(a,s),e),T(r.subarray(n,n+=r[4]|r[5]<<8),t.subarray(s,i),e),T(r.subarray(n),t.subarray(i),e)},F=function(r,n,a){var s,u=n.b,h=r[u],l=h>>1&3;n.l=1&h;var v=h>>3|r[u+1]<<5|r[u+2]<<13,c=(u+=3)+v;if(1==l){if(u>=r.length)return;return n.b=u+1,a?(o(a,r[u],n.y,n.y+=v),a):o(new t(v),r[u])}if(!(c>r.length)){if(0==l)return n.b=c,a?(a.set(r.subarray(u,c),n.y),n.y+=v,a):i(r,u,c);if(2==l){var m=r[u],F=3&m,S=m>>2&3,B=m>>4,I=0,U=0;F<2?1&S?B|=r[++u]<<4|(2&S&&r[++u]<<12):B=m>>3:(U=S,S<2?(B|=(63&r[++u])<<4,I=r[u]>>6|r[++u]<<2):2==S?(B|=r[++u]<<4|(3&r[++u])<<12,I=r[u]>>2|r[++u]<<6):(B|=r[++u]<<4|(63&r[++u])<<12,I=r[u]>>6|r[++u]<<2|r[++u]<<10)),++u;var D=a?a.subarray(n.y,n.y+n.m):new t(n.m),M=D.length-B;if(0==F)D.set(r.subarray(u,u+=B),M);else if(1==F)o(D,r[u++],M);else{var W=n.h;if(2==F){var O=p(r,u);I+=u-(u=O[0]),n.h=W=O[1]}else W||f(0);(U?x:T)(r.subarray(u,u+=I),D.subarray(M),W)}var j=r[u++];if(j){255==j?j=32512+(r[u++]|r[u++]<<8):j>127&&(j=j-128<<8|r[u++]);var C=r[u++];3&C&&f(0);for(var H=[g,d,w],L=2;L>-1;--L){var Z=C>>2+(L<<1)&3;if(1==Z){var q=new t([0,0,r[u++]]);H[L]={s:q.subarray(2,3),n:q.subarray(0,1),t:new e(q.buffer,0,1),b:0}}else 2==Z?(u=(s=y(r,u,9-(1&L)))[0],H[L]=s[1]):3==Z&&(n.t||f(0),H[L]=n.t[L])}var G=n.t=H,J=G[0],K=G[1],N=G[2],P=r[c-1];P||f(0);var Q=(c<<3)-8+b(P)-N.b,R=Q>>3,V=0,X=(r[R]|r[R+1]<<8)>>(7&Q)&(1<<N.b)-1,Y=(r[R=(Q-=K.b)>>3]|r[R+1]<<8)>>(7&Q)&(1<<K.b)-1,$=(r[R=(Q-=J.b)>>3]|r[R+1]<<8)>>(7&Q)&(1<<J.b)-1;for(++j;--j;){var _=N.s[X],rr=N.n[X],tr=J.s[$],er=J.n[$],nr=K.s[Y],ar=K.n[Y],sr=1<<nr,ir=sr+((r[R=(Q-=nr)>>3]|r[R+1]<<8|r[R+2]<<16|r[R+3]<<24)>>>(7&Q)&sr-1);R=(Q-=k[tr])>>3;var or=A[tr]+((r[R]|r[R+1]<<8|r[R+2]<<16)>>(7&Q)&(1<<k[tr])-1);R=(Q-=z[_])>>3;var ur=E[_]+((r[R]|r[R+1]<<8|r[R+2]<<16)>>(7&Q)&(1<<z[_])-1);if(R=(Q-=rr)>>3,X=N.t[X]+((r[R]|r[R+1]<<8)>>(7&Q)&(1<<rr)-1),R=(Q-=er)>>3,$=J.t[$]+((r[R]|r[R+1]<<8)>>(7&Q)&(1<<er)-1),R=(Q-=ar)>>3,Y=K.t[Y]+((r[R]|r[R+1]<<8)>>(7&Q)&(1<<ar)-1),ir>3)n.o[2]=n.o[1],n.o[1]=n.o[0],n.o[0]=ir-=3;else{var hr=ir-(0!=ur);hr?(ir=3==hr?n.o[0]-1:n.o[hr],hr>1&&(n.o[2]=n.o[1]),n.o[1]=n.o[0],n.o[0]=ir):ir=n.o[0]}for(L=0;L<ur;++L)D[V+L]=D[M+L];M+=ur;var fr=(V+=ur)-ir;if(fr<0){var lr=-fr,vr=n.e+fr;for(lr>or&&(lr=or),L=0;L<lr;++L)D[V+L]=n.w[vr+L];V+=lr,or-=lr,fr=0}for(L=0;L<or;++L)D[V+L]=D[fr+L];V+=or}if(V!=M)for(;M<D.length;)D[V++]=D[M++];else V=D.length;a?n.y+=V:D=i(D,0,V)}else if(a){if(n.y+=B,M)for(L=0;L<B;++L)D[L]=D[M+L]}else M&&(D=i(D,M));return n.b=c,D}f(2)}},S=function(r,e){if(1==r.length)return r[0];for(var n=new t(e),a=0,s=0;a<r.length;++a){var i=r[a];n.set(i,s),s+=i.length}return n};function B(r,t){for(var e=[],n=+!t,a=0,s=0;r.length;){var i=c(r,n||t);if("object"==typeof i){for(n?(t=null,i.w.length==i.u&&(e.push(t=i.w),s+=i.u)):(e.push(t),i.e=0);!i.l;){var o=F(r,i,t);o||f(5),t?i.e=i.y:(e.push(o),s+=o.length,u(i.w,0,o.length),i.w.set(o,i.w.length-o.length))}a=i.b+4*i.c}else a=i;r=r.subarray(a)}return S(e,s)}_e.decompress=B;var I=function(){function r(r){this.ondata=r,this.c=[],this.l=0,this.z=0}return r.prototype.push=function(r,e){if("number"==typeof this.s){var n=Math.min(r.length,this.s);r=r.subarray(n),this.s-=n}var a=r.length+this.l;if(!this.s){if(e){if(!a)return void this.ondata(new t(0),!0);a<5&&f(5)}else if(a<18)return this.c.push(r),void(this.l=a);if(this.l&&(this.c.push(r),r=S(this.c,a),this.c=[],this.l=0),"number"==typeof(this.s=c(r)))return this.push(r,e)}if("number"!=typeof this.s){if(a<(this.z||3))return e&&f(5),this.c.push(r),void(this.l=a);if(this.l&&(this.c.push(r),r=S(this.c,a),this.c=[],this.l=0),!this.z&&a<(this.z=2&r[this.s.b]?4:3+(r[this.s.b]>>3|r[this.s.b+1]<<5|r[this.s.b+2]<<13)))return e&&f(5),this.c.push(r),void(this.l=a);for(this.z=0;;){var s=F(r,this.s);if(!s){e&&f(5);var i=r.subarray(this.s.b);return this.s.b=0,this.c.push(i),void(this.l+=i.length)}if(this.ondata(s,!1),u(this.s.w,0,s.length),this.s.w.set(s,this.s.w.length-s.length),this.s.l){var o=r.subarray(this.s.b);return this.s=4*this.s.c,void this.push(o,e)}}}else e&&f(5)},r}();_e.Decompress=I;return _e})
@@ -432,7 +434,7 @@ $('#lock').onclick=()=>{locked=true;add('잠금');render()};$('#unlock').onclick
 $('#start').onclick=()=>{add('원격시동 요청');setTimeout(()=>{running=true;locked=true;add('원격시동 켜짐');render()},700)};
 $('#stop').onclick=()=>{running=false;add('원격시동 꺼짐');render()};
 $$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
- $$('.page').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));if(b.dataset.p==='p-log')connectLive();if(b.dataset.p==='p-map')drawRoute()});
+ $$('.page').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));if(b.dataset.p==='p-log')connectLive();if(b.dataset.p==='p-map')drawRoute();if(b.dataset.p==='p-road'&&typeof prettyView!=='undefined'&&!prettyView&&!prettyBusy)$('#prettyToggle').click()});
 
 
 // ---- 공조·열선·통풍 조절 (앞좌석·앞뒤 열선은 실제 명령, 나머지는 시뮬레이션) ----
@@ -605,7 +607,7 @@ function connectViz(){try{vizWs&&vizWs.close()}catch(e){}
 const SAMPLE_ROUTE=[[37.40,126.85],[37.65,126.95],[37.85,127.05],[37.95,127.12],[37.90,127.25],[37.75,127.35]].map((pt,i)=>[pt[0],pt[1],Date.now()-(5-i)*600000]);
 let mapZoom=null,mapCenter=null,mapFollow=true,playPos=1,playRate=4,playTimer=null,playReal=false,mapLoading=false,mapSelRoute='';
 let logRoutePts=[],logRouteName='';
-let findCarMode=false,lastGpsAt=0,myPos=null; // 트래커 내차 위치 찾기: 마지막 위치 핀+길안내+지금 확인
+let findCarMode=false,lastGpsAt=0,myPos=null,parkedSrc=''; // 트래커 내차 위치 찾기: 마지막 위치 핀+길안내+지금 확인
 function lastCarPt(){return gpsPts.length?gpsPts[gpsPts.length-1]:null}
 function routePts(){if(findCarMode&&lastCarPt())return [lastCarPt()];return logRoutePts.length>1?logRoutePts:(gpsPts.length?gpsPts:SAMPLE_ROUTE)}
 function hav(a,b){const R=6371,dLa=(b[0]-a[0])*Math.PI/180,dLo=(b[1]-a[1])*Math.PI/180;
@@ -812,7 +814,7 @@ function updateFindCar(){const pt=lastCarPt(),info=$('#findCarInfo');if(!info)re
  if(!pt){info.textContent='아직 받은 차량 위치가 없어요. 콤마가 켜지면 위치가 저장돼요.';return}
  const t=lastGpsAt||pt[2]||0;
  $('#lastLoc').textContent=t?new Date(t).toTimeString().slice(0,8):'마지막 위치';
- let txt='마지막 확인 '+(t?new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' ('+relAgo(t)+')':'시각 모름');
+ let txt=(parkedSrc?parkedSrc+' · ':'')+'마지막 확인 '+(t?new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' ('+relAgo(t)+')':'시각 모름');
  const pf=$('#parkFloor')?.textContent;if(pf&&pf!=='-')txt+=' · 주차 층 '+pf;
  if(myPos)txt+=' · 내 위치에서 '+fmtCarDist(hav(myPos,pt));
  txt+=' · '+pt[0].toFixed(5)+', '+pt[1].toFixed(5);
@@ -832,7 +834,7 @@ $('#findCarNav').onclick=()=>{const pt=lastCarPt();if(!pt){showFindCar();return}
  try{if(window.AndroidNav&&AndroidNav.openUrl){AndroidNav.openUrl(url);return}}catch(e){}
  window.open(url,'_blank')};
 $('#findCarRefresh').onclick=async()=>{const b=$('#findCarRefresh');b.disabled=true;b.textContent='확인 중…';
- try{connectGps();if(typeof pollComma==='function')await pollComma();loadParkFloor()}catch(e){}
+ try{connectGps();parkedRoute='';await fetchParkedLoc();if(typeof pollComma==='function')await pollComma();loadParkFloor()}catch(e){}
  setTimeout(()=>{b.disabled=false;b.textContent='지금 확인';updateFindCar();if(lastCarPt())showFindCar()},1200)};
 setInterval(updateFindCar,30000);
 function gpsFrame(f){if(f.length<41)return;const dv=new DataView(f.buffer,f.byteOffset,f.byteLength);
@@ -852,7 +854,7 @@ function connectGps(){try{gpsWs&&gpsWs.close()}catch(e){}
  }catch(e){}};
  gpsWs.onclose=()=>{if(commaOk)setTimeout(connectGps,8000)};}
 try{const lg=JSON.parse(localStorage.getItem('chevycar_last_gps')||'null');
- if(lg&&lg.pt){gpsPts=[[lg.pt[0],lg.pt[1],lg.t||Date.now()]];lastGpsAt=lg.t||0;mapCenter=[lg.pt[0],lg.pt[1]];updateFindCar();drawRoute();
+ if(lg&&lg.pt){gpsPts=[[lg.pt[0],lg.pt[1],lg.t||Date.now()]];lastGpsAt=lg.t||0;parkedSrc=lg.src||'';mapCenter=[lg.pt[0],lg.pt[1]];updateFindCar();drawRoute();
   $('#mapNote').textContent='마지막으로 받은 실제 위치예요. 새 위치가 들어오면 갱신돼요.'}}catch(e){}
 updateFindCar();
 drawRoute();
@@ -1261,11 +1263,42 @@ async function loadLogRoute(rt){
  }catch(e){if(token===mapLoadToken)note.textContent='실제 경로를 불러오지 못했어요. '+(e.message||'')+' 콤마 연결을 확인하고 기록을 다시 눌러주세요.'}
  if(token===mapLoadToken){mapLoading=false;mapListSig='';renderMapRouteList();}
 }
+
+// 내차 위치 = 마지막 주행이 끝난 곳. 앱이 꺼져 있던 동안의 위치도 콤마 마지막 기록 끝점으로 맞춘다.
+let parkedFetchBusy=false,parkedRoute='';
+async function fetchParkedLoc(){
+ if(parkedFetchBusy)return;parkedFetchBusy=true;
+ try{
+  const r=await fetchT(commaBase+'/api/dashcam/routes?limit=1&segment_limit=1&sort=desc',8000);
+  const j=await r.json();const rt=(j.routes||[])[0];if(!rt)return;
+  if(rt.route===parkedRoute&&parkedSrc)return;
+  const r2=await fetchT(commaBase+'/api/dashcam/summary-source/'+encodeURIComponent(rt.route),15000);
+  const j2=await r2.json();const segs=(j2.segments||[]).filter(sg=>sg&&sg.url);
+  if(!segs.length)return;
+  // 끝 구간부터 거꾸로, GPS 고정된 마지막 점을 찾는다
+  for(let i=segs.length-1;i>=Math.max(0,segs.length-3);i--){
+   const got=await fetchSegmentGps(segs[i],mapLoadToken);
+   const pts=(got.pts||[]).filter(q=>q[0]&&q[1]);
+   if(!pts.length)continue;
+   pts.sort((a,b)=>(a[2]||0)-(b[2]||0));
+   const pt=pts[pts.length-1];
+   const routeEnd=rt.routeStartEpoch?(rt.routeStartEpoch+(rt.segmentCount||segs.length)*60)*1000:0;
+   const t=(pt[2]>1e12&&pt[2]<Date.now()+86400000)?pt[2]:(routeEnd||Date.now());
+   // 지금 실시간으로 받고 있는 위치가 더 최신이면 그걸 둔다
+   if(lastGpsAt>t+120000&&commaOk)return;
+   parkedRoute=rt.route;parkedSrc='마지막 주행 끝 위치';
+   gpsPts=[[pt[0],pt[1],t]];lastGpsAt=t;
+   try{localStorage.setItem('chevycar_last_gps',JSON.stringify({pt:[pt[0],pt[1]],t,route:rt.route,src:parkedSrc}))}catch(e){}
+   if(findCarMode){mapCenter=[pt[0],pt[1]];mapForceMount=true}
+   updateFindCar();drawRoute();return;
+  }
+ }catch(e){}finally{parkedFetchBusy=false}
+}
 async function pollComma(){
  try{const r=await fetchT(commaBase+'/api/dashcam/routes?limit=3&segment_limit=1');
   const j=await r.json();const routes=j.routes||[];
   if(!commaOk){setConn(true,'콤마에 연결됐어요. 실제 차량 상태·주행 로그를 받아오고 있어요.');add('콤마 연결됨');connectViz();connectGps()}
-  loadReplayRoutes();loadMapRoutes();
+  loadReplayRoutes();loadMapRoutes();fetchParkedLoc();
  }catch(e){if(commaOk||true)setConn(false,'콤마에 연결 안 돼서 샘플 화면을 보여주고 있어요. 주소와 콤마 전원을 확인해주세요.')}
  try{await fetchT(commaBase+'/api/b1/frames',3000)}catch(e){}
 }
@@ -1639,7 +1672,7 @@ $('#pedalPlus').onclick=()=>pedalSet((pedalVal||0)+1);
 pedalLoad();setInterval(pedalLoad,30000);
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='5.6';
+const APP_VER='5.7';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
