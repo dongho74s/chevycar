@@ -64,7 +64,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .trip{align-items:center}.trip .sel{width:22px;height:22px;accent-color:#ff7a1a;flex:0 0 auto;margin:0}.trip .grow{flex:1}
 .delbar{display:flex;gap:8px;margin:4px 2px 8px}.delbar button{flex:1;padding:9px;border-radius:11px;font-size:13px}
 .delbar button.danger{background:#4a1717;color:#ff8a8a}.delbar button:disabled{opacity:.35}
-.replayvid{width:100%;aspect-ratio:16/10;background:#05070a;border-radius:14px;display:block}.replayrow{display:flex;gap:6px;margin:8px 2px 2px}.replayrow button{flex:1;padding:9px;border-radius:11px;font-size:13px}.replayrow button:disabled{opacity:.35}.routesel{width:100%;padding:11px;border-radius:11px;border:1px solid #2a333f;background:#0b0d10;color:#fff;font-size:14px;margin:4px 0}
+.replayvid{width:100%;aspect-ratio:16/10;background:#05070a;border-radius:14px;display:block}.replayrow{display:flex;gap:6px;margin:8px 2px 2px}.replayrow button{flex:1;padding:9px;border-radius:11px;font-size:13px}.replayrow button:disabled{opacity:.35}.replayrow button.rrate.on{background:#ff7a1a;color:#fff;font-weight:800}.routesel{width:100%;padding:11px;border-radius:11px;border:1px solid #2a333f;background:#0b0d10;color:#fff;font-size:14px;margin:4px 0}
 .tmap{position:relative;height:380px;border-radius:14px;overflow:hidden;background:#0d2b33;touch-action:none;cursor:grab}
 .tmap .tiles{position:absolute;inset:0;pointer-events:none}.tmap .metamap{position:absolute;inset:0;z-index:1;pointer-events:none}.tmap svg{z-index:2;pointer-events:none}.tmap.meta .tiles{display:none}.tmap .tiles img{position:absolute;width:256px;height:256px;filter:invert(90%) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.7)}
 .tmap svg{position:absolute;inset:0;width:100%;height:100%}
@@ -286,7 +286,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="playbox"><div class="prow"><b>주행 재생</b><span class="sub" id="playClock">- 지점</span></div>
 <div class="sub" id="playInfo" style="margin:4px 0">경과 - · 거리 - · 속도 -</div>
 <input type="range" id="playSlider" min="0" max="1000" value="1000">
-<div class="pbtns"><button id="playBtn">▶ 재생</button><button id="playAgain">↻ 다시보기</button><button data-rate="1" class="rate on">1×</button><button data-rate="2" class="rate">2×</button><button data-rate="4" class="rate">4×</button></div></div>
+<div class="pbtns"><button id="playBtn">▶ 재생</button><button id="playAgain">↻ 다시보기</button><button data-rate="1" class="rate">1×</button><button data-rate="2" class="rate">2×</button><button data-rate="4" class="rate on">4×</button><button data-rate="8" class="rate">8×</button><button data-rate="16" class="rate">16×</button></div></div>
 <div class="grid" style="margin-top:8px">
 <div class="stat"><small>최근 주행 거리</small><b id="statDist">-</b></div>
 <div class="stat"><small>주행 시간</small><b id="statTime">-</b></div>
@@ -314,8 +314,10 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <p class="sub" style="margin:8px 2px 2px">콤마 웹당근 라이브 영상을 가져와요. 360도는 전방·광각과 실내가 이어져 있어 영상이나 슬라이드바를 좌우로 계속 밀면 빙글빙글 돌아가요. 카메라는 앞·실내 2대라 뒤·옆은 없어요. 다른 기기에서 보고 있으면 연결이 막힐 수 있어요.</p></div>
 <div class="card"><h2>주행기록 재생</h2>
 <select class="routesel" id="replayRoute"><option value="">콤마 연결되면 주행기록이 떠요</option></select>
-<video class="replayvid" id="replayVid" controls playsinline preload="none"></video>
+<video class="replayvid" id="replayVid" controls playsinline preload="auto"></video>
 <div class="replayrow"><button id="replayPrev">이전 구간</button><button id="replayPlay">재생</button><button id="replayNext">다음 구간</button></div>
+<input type="range" id="replaySeek" min="0" max="1000" value="0" style="width:100%;margin:8px 0 2px">
+<div class="replayrow"><button data-rate="1" class="rrate">1×</button><button data-rate="2" class="rrate">2×</button><button data-rate="4" class="rrate on">4×</button><button data-rate="8" class="rrate">8×</button><button data-rate="16" class="rrate">16×</button></div>
 <p class="sub" id="replayMsg" style="margin:8px 2px 2px">주행기록을 고르면 구간 영상이 순서대로 재생돼요. 구간이 끝나면 다음 구간으로 넘어가요.</p></div>
 <div class="card"><h2>로그 오류 · 상태</h2>
 <div class="btnrow"><button class="smallbtn" id="logRefresh">로그 새로고침</button><button class="smallbtn" id="logFilter">오류만 보기</button></div>
@@ -598,7 +600,7 @@ function connectViz(){try{vizWs&&vizWs.close()}catch(e){}
  vizWs.onclose=()=>{if(commaOk)setTimeout(connectViz,5000)};}
 // ---- 지도: 트래커처럼 실제 지도 타일 + 경로선 + 재생 ----
 const SAMPLE_ROUTE=[[37.40,126.85],[37.65,126.95],[37.85,127.05],[37.95,127.12],[37.90,127.25],[37.75,127.35]].map((pt,i)=>[pt[0],pt[1],Date.now()-(5-i)*600000]);
-let mapZoom=null,mapCenter=null,mapFollow=true,playPos=1,playRate=1,playTimer=null,playReal=false,mapLoading=false,mapSelRoute='';
+let mapZoom=null,mapCenter=null,mapFollow=true,playPos=1,playRate=4,playTimer=null,playReal=false,mapLoading=false,mapSelRoute='';
 let logRoutePts=[],logRouteName='';
 function routePts(){return logRoutePts.length>1?logRoutePts:(gpsPts.length>1?gpsPts:SAMPLE_ROUTE)}
 function hav(a,b){const R=6371,dLa=(b[0]-a[0])*Math.PI/180,dLo=(b[1]-a[1])*Math.PI/180;
@@ -721,8 +723,9 @@ function startPlay(playVideo,skipSync){
   drawRoute();syncVideoDrift()},100);}
 $('#playBtn').onclick=()=>{if(playTimer){stopPlay();return}startPlay(true)};
 $('#playAgain').onclick=()=>{playPos=0;drawRoute();syncVideoToMap(true);if(!playTimer)startPlay(true)};
-$$('.rate').forEach(b=>b.onclick=()=>{playRate=+b.dataset.rate;$$('.rate').forEach(x=>x.classList.toggle('on',x===b));
- const v=$('#replayVid');if(v)v.playbackRate=playRate});
+function setPlayRate(r){playRate=r;$$('.rate,.rrate').forEach(x=>x.classList.toggle('on',+x.dataset.rate===r));
+ const v=$('#replayVid');if(v)v.playbackRate=r}
+$$('.rate,.rrate').forEach(b=>b.onclick=()=>setPlayRate(+b.dataset.rate));
 $('#zoomIn').onclick=()=>{mapZoom=Math.min(18,(mapZoom??13)+1);mapForceMount=true;drawRoute()};
 $('#zoomOut').onclick=()=>{mapZoom=Math.max(5,(mapZoom??13)-1);mapForceMount=true;drawRoute()};
 window.addEventListener('resize',drawRoute);
@@ -1005,7 +1008,8 @@ function syncVideoDrift(){
  const v=$('#replayVid');if(!v||v.paused)return;
  const dur=routeDurSec();if(!dur)return;
  const vidPos=(replayIdx*60+(v.currentTime||0))/dur;
- if(Math.abs(vidPos-playPos)*dur>4)syncVideoToMap(true);
+ if(vidPos>playPos){playPos=Math.min(1,vidPos);drawRoute()}
+ else if((playPos-vidPos)*dur>4)syncVideoToMap(true);
 }
 function capnpFramedLen(b){if(b.length<4)return 0;const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);
  const sc=dv.getUint32(0,true)+1;if(sc>512)throw new Error('bad capnp');
@@ -1034,9 +1038,10 @@ function capnpEvent(b){
  const disc=dv.getUint16(base+8,true);
  return{dv,segs,ev,disc,structPtr};
 }
-function capnpGpsPoint(b,out){
+function capnpGpsPoint(b,out,care){
  const e=capnpEvent(b);if(!e)return;
  const{dv,segs,ev,disc,structPtr}=e;
+ if(disc===21){if(care)capnpCarCareEv(e,care);return}
  if(disc!==47&&disc!==20)return; // gpsLocationExternal/gpsLocation
  const pay=structPtr(ev.si,ev.wo+ev.dw);if(!pay)return;
  const pb=segs[pay.si].off+pay.wo*8;
@@ -1046,8 +1051,7 @@ function capnpGpsPoint(b,out){
  if(hasFix&&isFinite(lat)&&isFinite(lon)&&lat&&lon&&Math.abs(lat)<=90&&Math.abs(lon)<=180)
   out.push([lat,lon,ts>0?ts:0]);
 }
-function capnpCarCare(b,out){
- const e=capnpEvent(b);if(!e||e.disc!==21)return; // carState
+function capnpCarCareEv(e,out){
  const{dv,segs,ev,structPtr}=e;
  const pay=structPtr(ev.si,ev.wo+ev.dw);if(!pay)return;
  const vc=structPtr(pay.si,pay.wo+pay.dw+14);if(!vc)return; // CarState.vehicleCare 포인터 14
@@ -1075,9 +1079,11 @@ function routeEconomy(care,gpsDistKm){
 let mapLoadToken=0,routeExpectedDur=0;
 function slimPts(pts){
  pts.sort((a,b)=>(a[2]||0)-(b[2]||0));
- if(pts.length>4){const med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
-  const m=[med(pts.map(q=>q[0])),med(pts.map(q=>q[1]))];
-  for(let i=pts.length-1;i>=0;i--)if(hav(m,pts[i])>500)pts.splice(i,1);}
+ if(pts.length>4){const step=Math.max(1,Math.floor(pts.length/200)),samp=[];
+  for(let i=0;i<pts.length;i+=step)samp.push(pts[i]);
+  const med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
+  const m=[med(samp.map(q=>q[0])),med(samp.map(q=>q[1]))];
+  pts=pts.filter(q=>hav(m,q)<=500);}
  const slim=[];for(const pt of pts){const last=slim[slim.length-1];
   if(!last||hav(last,pt)>0.008||pt[2]-(last[2]||0)>15000)
    slim.push([Math.round(pt[0]*1e6)/1e6,Math.round(pt[1]*1e6)/1e6,pt[2]])}
@@ -1094,7 +1100,7 @@ async function fetchSegmentGps(sg,token){
    nb.set(pending);nb.set(chunk,pending.length);pending=nb;}
   let o=0;
   while(o<pending.length){const l=capnpFramedLen(pending.subarray(o));if(!l)break;
-   try{capnpGpsPoint(pending.subarray(o,o+l),pts);capnpCarCare(pending.subarray(o,o+l),care)}catch(e){}o+=l}
+   try{capnpGpsPoint(pending.subarray(o,o+l),pts,care)}catch(e){}o+=l}
   if(o)pending=pending.slice(o);
  };
  let dec=null;
@@ -1118,10 +1124,10 @@ async function loadLogRoute(rt){
  const note=$('#mapNote');
  mapSelRoute=rt.route;mapCenter=null;mapZoom=null;mapFollow=true;mapListSig='';renderMapRouteList();
  // 영상 재생쪽도 같은 기록으로 맞춰둔다 (기다리지 않음)
- if(typeof prepareReplay==='function')prepareReplay(rt,false);
+ if(typeof prepareReplay==='function')prepareReplay(rt,true);
  const cacheKey='chevycar_route2_'+rt.route;
  try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');
-  if(cached&&cached.length>1&&localStorage.getItem('chevycar_routeeco1_'+rt.route)){logRoutePts=cached;logRouteName=rt.route;mapLoading=false;routeExpectedDur=0;
+  if(cached&&cached.length>1){logRoutePts=cached;logRouteName=rt.route;mapLoading=false;routeExpectedDur=0;
    note.textContent='저장해둔 실제 경로예요. 재생을 시작해요.';
    playRouteFromStart();mapListSig='';renderMapRouteList();return;
   }}catch(e){}
@@ -1139,7 +1145,7 @@ async function loadLogRoute(rt){
    const all=[];for(const a of segPts)if(a)for(const q of a)all.push(q);
    note.textContent='실제 경로 불러오는 중… 구간 '+done+' / '+segs.length+' (GPS '+all.length+'점)';
    const nowMs=Date.now();
-   if(all.length>1&&(nowMs-lastDraw>400||done===segs.length)){
+   if(all.length>1&&(nowMs-lastDraw>900||done===segs.length)){
     lastDraw=nowMs;
     const slim=slimPts(all.slice());
     if(slim.length>1){logRoutePts=slim;logRouteName=rt.route;
@@ -1310,6 +1316,12 @@ function replayShow(idx,autoplay){
  const seg=replaySegs[replayIdx],v=$('#replayVid');
  v.poster=commaBase+'/api/dashcam/thumbnail/'+encodeURIComponent(seg);
  v.src=commaBase+'/api/dashcam/video/'+encodeURIComponent(seg);
+ v.playbackRate=playRate;
+ v.onloadedmetadata=()=>{v.playbackRate=playRate};
+ const nx=replaySegs[replayIdx+1];
+ if(nx){let pf=document.getElementById('replayPrefetch');
+  if(!pf){pf=document.createElement('link');pf.id='replayPrefetch';pf.rel='prefetch';document.head.appendChild(pf)}
+  pf.href=commaBase+'/api/dashcam/video/'+encodeURIComponent(nx);}
  $('#replayMsg').textContent='구간 '+(replayIdx+1)+' / '+replaySegs.length+' · '+seg;
  $('#replayPrev').disabled=replayIdx<=0;
  $('#replayNext').disabled=replayIdx>=replaySegs.length-1;
@@ -1334,8 +1346,10 @@ async function prepareReplay(rt,autoplay){
  }catch(e){replaySegs=rt.segmentFolders||[]}
  if(replayRouteId!==rt.route)return;
  if(!replaySegs.length){$('#replayMsg').textContent='이 기록에는 재생할 구간이 없어요.';return}
- replayShow(0,false);add('주행기록 재생 준비');
- if(mapSelRoute===rt.route)syncVideoToMap(autoplay);
+ const autoRate=replaySegs.length>=45?16:replaySegs.length>=20?8:replaySegs.length>=8?4:2;
+ setPlayRate(autoRate);
+ replayShow(0,autoplay);add('주행기록 재생 준비');
+ $('#replayMsg').textContent='구간 1 / '+replaySegs.length+' · '+autoRate+'배속으로 바로 재생해요. 아래 막대로 원하는 지점으로 점프할 수 있어요.';
 }
 $('#replayRoute').onchange=()=>{
  const rt=replayRoutes[+$('#replayRoute').value];if(!rt)return;
@@ -1346,7 +1360,7 @@ $('#replayRoute').onchange=()=>{
 $('#replayPlay').onclick=()=>{const v=$('#replayVid');
  if(!v.src){if(replaySegs.length)replayShow(replayIdx,true);return}
  if(v.paused)v.play().catch(()=>{});else v.pause();};
-$('#replayVid').onplay=()=>{$('#replayPlay').textContent='일시정지';
+$('#replayVid').onplay=()=>{$('#replayVid').playbackRate=playRate;$('#replayPlay').textContent='일시정지';
  if(replayRouteId&&replayRouteId===mapSelRoute&&!playTimer&&logRoutePts.length>1){
   const dur=routeDurSec(),v=$('#replayVid');
   if(dur)playPos=Math.min(1,(replayIdx*60+(v.currentTime||0))/dur);
@@ -1358,6 +1372,7 @@ $('#replayVid').ontimeupdate=()=>{
  const dur=routeDurSec();if(!dur)return;
  const v=$('#replayVid');
  playPos=Math.min(1,Math.max(0,(replayIdx*60+(v.currentTime||0))/dur));
+ const sk=$('#replaySeek');if(sk&&document.activeElement!==sk)sk.value=Math.round(playPos*1000);
  drawRoute();
 };
 $('#replayVid').onended=()=>{if(replayIdx<replaySegs.length-1)replayShow(replayIdx+1,true);
@@ -1365,12 +1380,23 @@ $('#replayVid').onended=()=>{if(replayIdx<replaySegs.length-1)replayShow(replayI
 function replayJump(idx){replayShow(idx,true);
  const dur=routeDurSec();
  if(dur&&replayRouteId===mapSelRoute){playPos=Math.min(1,replayIdx*60/dur);drawRoute()}}
+$('#replaySeek').oninput=e=>{
+ if(!replaySegs.length)return;
+ const total=replaySegs.length*60,elapsed=e.target.value/1000*total;
+ const idx=Math.min(replaySegs.length-1,Math.floor(elapsed/60)),off=elapsed-idx*60;
+ const v=$('#replayVid');
+ if(idx!==replayIdx){replayShow(idx,true);
+  const seek=()=>{try{v.currentTime=off}catch(err){}v.playbackRate=playRate};
+  if(v.readyState>=1)seek();else v.addEventListener('loadedmetadata',seek,{once:true});
+ }else{try{v.currentTime=off}catch(err){}v.play().catch(()=>{})}
+ if(replayRouteId===mapSelRoute){playPos=Math.min(1,elapsed/total);drawRoute()}
+};
 $('#replayPrev').onclick=()=>replayJump(replayIdx-1);
 $('#replayNext').onclick=()=>replayJump(replayIdx+1);
 $('#replayVid').onerror=()=>{$('#replayMsg').textContent='영상을 불러오지 못했어요. 콤마 연결을 확인하고 다시 골라주세요.'};
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='4.6';
+const APP_VER='4.9';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
