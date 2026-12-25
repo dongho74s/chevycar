@@ -40,7 +40,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .logitem time{margin-left:auto;color:#9aa3ad;white-space:nowrap;font-size:12px}
 .smallbtn{padding:9px 12px;border-radius:11px;font-size:13px}
 .btnrow{display:flex;gap:8px;margin:4px 2px 8px}.btnrow button{flex:1}
-.livebox{position:relative;border-radius:14px;overflow:hidden;background:#05070a;aspect-ratio:16/10;display:grid;gap:2px}
+.livecard.full{position:fixed;inset:0;z-index:999;margin:0;border:0;border-radius:0;background:#000;padding:0;display:flex;flex-direction:column}.livecard.full h2,.livecard.full .cambtns,.livecard.full .btnrow,.livecard.full .sub{display:none}.livecard.full .livebox{flex:1;aspect-ratio:auto;border-radius:0}.livecard.full .panoctl{padding:8px 12px calc(8px + env(safe-area-inset-bottom));margin:0;background:#000}.fsbtn{position:absolute;right:8px;bottom:8px;z-index:5;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:99px;padding:8px 14px;font-size:13px}.livebox{position:relative;border-radius:14px;overflow:hidden;background:#05070a;aspect-ratio:16/10;display:grid;gap:2px}
 .livebox .pane{position:relative;display:none;min-height:0;background:#05070a}
 .livebox .pane.show{display:block}
 .livebox.m360{aspect-ratio:16/10;display:block;overflow:hidden;touch-action:pan-y}
@@ -64,7 +64,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .trip{align-items:center}.trip .sel{width:22px;height:22px;accent-color:#ff7a1a;flex:0 0 auto;margin:0}.trip .grow{flex:1}
 .delbar{display:flex;gap:8px;margin:4px 2px 8px}.delbar button{flex:1;padding:9px;border-radius:11px;font-size:13px}
 .delbar button.danger{background:#4a1717;color:#ff8a8a}.delbar button:disabled{opacity:.35}
-.replayvid{width:100%;aspect-ratio:16/10;background:#05070a;border-radius:14px;display:block}.replayrow{display:flex;gap:6px;margin:8px 2px 2px}.replayrow button{flex:1;padding:9px;border-radius:11px;font-size:13px}.replayrow button:disabled{opacity:.35}.replayrow button.rrate.on{background:#ff7a1a;color:#fff;font-weight:800}.routesel{width:100%;padding:11px;border-radius:11px;border:1px solid #2a333f;background:#0b0d10;color:#fff;font-size:14px;margin:4px 0}
+.replaywrap{position:relative}.replaywrap.full{position:fixed;inset:0;z-index:999;background:#000}.replaywrap.full .replayvid{width:100%;height:100%;aspect-ratio:auto;border-radius:0;object-fit:contain}.replayvid{width:100%;aspect-ratio:16/10;background:#05070a;border-radius:14px;display:block}.replayrow{display:flex;gap:6px;margin:8px 2px 2px}.replayrow button{flex:1;padding:9px;border-radius:11px;font-size:13px}.replayrow button:disabled{opacity:.35}.replayrow button.rrate.on{background:#ff7a1a;color:#fff;font-weight:800}.routesel{width:100%;padding:11px;border-radius:11px;border:1px solid #2a333f;background:#0b0d10;color:#fff;font-size:14px;margin:4px 0}
 .tmap{position:relative;height:380px;border-radius:14px;overflow:hidden;background:#0d2b33;touch-action:none;cursor:grab}
 .tmap .tiles{position:absolute;inset:0;pointer-events:none}.tmap .metamap{position:absolute;inset:0;z-index:1;pointer-events:none}.tmap svg{z-index:2;pointer-events:none}.tmap.meta .tiles{display:none}.tmap .tiles img{position:absolute;width:256px;height:256px;filter:invert(90%) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.7)}
 .tmap svg{position:absolute;inset:0;width:100%;height:100%}
@@ -299,7 +299,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <p class="sub" style="margin:8px 2px 2px">기록을 누르면 주행 경로가 재생되고 시간 옆 연비가 계산돼요. 체크해서 지우는 건 앱 목록에서만 지워지고 콤마 원본은 그대로예요.</p>
 </div></section>
 <section class="page" id="p-log">
-<div class="card"><h2>라이브 영상</h2>
+<div class="card livecard" id="liveCard"><h2>라이브 영상</h2>
 <div class="livebox" id="liveBox">
 <div class="strip" id="liveStrip">
 <div class="pane" data-pane="wideRoad"><video id="vid-wideRoad" autoplay muted playsinline></video><span>전방 · 광각</span></div>
@@ -308,13 +308,13 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <div class="pane" data-pane="wideRoad2"><video id="vid-wideRoad2" autoplay muted playsinline></video><span>전방 · 광각</span></div>
 <div class="pane" data-pane="driver2"><video id="vid-driver2" autoplay muted playsinline></video><span>실내</span></div>
 </div>
-<div class="liveph" id="livePh"><b>라이브 영상 대기 중</b><span id="liveMsg">콤마가 켜져 있으면 자동으로 연결해요.</span></div></div>
+<button class="fsbtn" id="liveFs">⛶ 전체보기</button><div class="liveph" id="livePh"><b>라이브 영상 대기 중</b><span id="liveMsg">콤마가 켜져 있으면 자동으로 연결해요.</span></div></div>
 <div class="panoctl" id="panoCtl"><b>전방</b><input type="range" id="panoSlider" min="0" max="1000" value="500"><b>실내</b><button id="panoAll">360° 전체</button></div>
 <div class="cambtns"><button data-cam="road" class="on">전방</button><button data-cam="wideRoad">광각</button><button data-cam="driver">실내</button><button data-cam="360">360도</button></div><div class="btnrow" style="margin-top:6px"><button class="smallbtn" id="liveOn" style="background:#ff7a1a;color:#fff">라이브 켜기</button><button class="smallbtn danger" id="liveOff" style="background:#4a1717;color:#ff8a8a">라이브 끄기</button></div>
 <p class="sub" style="margin:8px 2px 2px">콤마 웹당근 라이브 영상을 가져와요. 360도는 전방·광각과 실내가 이어져 있어 영상이나 슬라이드바를 좌우로 계속 밀면 빙글빙글 돌아가요. 카메라는 앞·실내 2대라 뒤·옆은 없어요. 다른 기기에서 보고 있으면 연결이 막힐 수 있어요.</p></div>
 <div class="card"><h2>주행기록 재생</h2>
 <select class="routesel" id="replayRoute"><option value="">콤마 연결되면 주행기록이 떠요</option></select>
-<video class="replayvid" id="replayVid" controls playsinline preload="auto"></video>
+<div class="replaywrap" id="replayWrap"><video class="replayvid" id="replayVid" controls playsinline preload="auto"></video><button class="fsbtn" id="replayFs">⛶ 전체보기</button></div>
 <div class="replayrow"><button id="replayPrev">이전 구간</button><button id="replayPlay">재생</button><button id="replayNext">다음 구간</button></div>
 <input type="range" id="replaySeek" min="0" max="1000" value="0" style="width:100%;margin:8px 0 2px">
 <div class="replayrow"><button data-rate="1" class="rrate">1×</button><button data-rate="2" class="rrate">2×</button><button data-rate="4" class="rrate on">4×</button><button data-rate="8" class="rrate">8×</button><button data-rate="16" class="rrate">16×</button></div>
@@ -1212,6 +1212,10 @@ function liveLayout(){const box=$('#liveBox');box.classList.toggle('m360',liveCa
  if(liveCam==='360')panoApply();else{const strip=$('#liveStrip');if(strip)strip.style.transform='';}}
 $('#panoSlider').oninput=e=>{const t=e.target.value/1000;let d=t-(((panoPos%1)+1)%1);if(d>0.5)d-=1;if(d<-0.5)d+=1;panoPos+=d;panoAll=false;panoApply()};
 $('#panoAll').onclick=()=>{panoAll=!panoAll;panoApply()};
+async function liveFsToggle(){const card=$('#liveCard'),on=!card.classList.contains('full');card.classList.toggle('full',on);$('#liveFs').textContent=on?'✕ 닫기':'⛶ 전체보기';try{if(on){await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}else{if(document.fullscreenElement)await document.exitFullscreen();screen.orientation.unlock()}}catch(e){}}
+$('#liveFs').onclick=e=>{e.stopPropagation();liveFsToggle()};
+$('#replayFs').onclick=async e=>{e.stopPropagation();const w=$('#replayWrap'),on=!w.classList.contains('full');w.classList.toggle('full',on);$('#replayFs').textContent=on?'✕ 닫기':'⛶ 전체보기';try{if(on){await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}else{if(document.fullscreenElement)await document.exitFullscreen();screen.orientation.unlock()}}catch(err){}};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&$('#liveCard').classList.contains('full')){try{screen.orientation.unlock()}catch(e){}}});
 (()=>{const box=$('#liveBox');let dragX=null,dragPos=0;
  box.addEventListener('pointerdown',e=>{if(liveCam!=='360'||panoAll)return;dragX=e.clientX;dragPos=panoPos});
  box.addEventListener('pointermove',e=>{if(dragX==null)return;
