@@ -152,6 +152,13 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .mfold{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
 .mfold button{padding:11px 2px;border-radius:12px;background:#22272f;font-size:14px;font-weight:800}
 .mfold button.on{background:#ff7a1a;color:#fff}
+/* 충격 기록 카드 (v4.7 예정) */
+.shock{padding:14px}.shock h2{font-size:20px;margin:0}.shock .shead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.shockstate{background:#22272f;color:#9aa3ad;border:1px solid #2c333c;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:800;white-space:nowrap}
+.shockstate.has{background:#4a1717;color:#ff8a8a;border-color:#6b2222}.shockstate.ok{background:#0d2b1d;color:#35d07f;border-color:#1e4d36}
+.shocklatest{background:#12161c;border:1px solid #242a31;border-radius:14px;padding:10px 12px;margin-top:10px}
+.shocklatest small{color:#9aa3ad;font-size:12px}.shocklatest b{display:block;font-size:17px;margin-top:2px;line-height:1.35}
+.shocklatest .sub2{display:block;color:#9aa3ad;font-size:12px;margin-top:2px}
 .trip.route{cursor:pointer;border-radius:12px;padding:12px 8px}.trip.route:active{background:#1d232c}.trip.route.sel{background:#241a12;outline:1px solid #ff7a1a}.trip.route .play{flex:0 0 auto;color:#ff7a1a;font-weight:800;font-size:13px;white-space:nowrap}.trip.route.sel .play{color:#ffb020}
 </style></head><body><div class="wrap">
 <div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v4.6</div>
@@ -261,6 +268,11 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 </div>
 <div class="mfold"><button id="mirrorFold">미러 접기</button><button id="mirrorUnfold" class="on">미러 펴기</button></div>
 <div class="simnote">시뮬레이션 · 실제 동작은 B1 등록·캡처 후</div></div>
+<div class="card shock"><div class="shead"><h2>충격 기록</h2><span class="shockstate" id="shockState">확인 중</span></div>
+<div class="shocklatest" id="shockLatest"><small>최근 충격</small><b>확인 중이에요</b></div>
+<div id="shockList"><div class="empty">콤마에서 충격 기록을 불러오고 있어요.</div></div>
+<div class="btnrow" style="margin-top:8px"><button class="smallbtn" id="shockRefresh">충격 기록 새로고침</button></div>
+<p class="sub" id="shockNote" style="margin:8px 2px 2px">주차 충격감지가 켜져 있을 때만 기록돼요. 꺼져 있으면 기록이 남지 않아요.</p></div>
 <div class="card"><h2>최근 변화</h2><div class="hist" id="hist"></div></div>
 </section>
 <section class="page" id="p-map">
@@ -785,6 +797,73 @@ async function loadParkFloor(){try{const r=await fetchT(commaBase+'/api/parking_
  const f=j&&j.parkedFloor;$('#parkFloor').textContent=f&&f.level<0?'지하 '+(-f.level)+'층':'지상/모름'}catch(e){}}
 loadParkFloor();setInterval(loadParkFloor,60000);
 
+// ---- 충격 기록: 콤마 /api/shock_events (최신순 최대 50건) ----
+// 응답 {ok:true,events:[{id,kind:'impact'|'sound',detectedAt,severity,peakDynamicG,peakDb,audioClip,videoClips,...}]}
+// 감지 토글(CarrotShockMonitorEnabled)이 꺼져 있으면 새 기록 자체가 남지 않는다.
+function shockEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function shockWhen(v){const t=Date.parse(v||'');if(!Number.isFinite(t))return String(v||'시각 모름');
+ const d=new Date(t),p=n=>String(n).padStart(2,'0');
+ return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())}
+function shockKind(ev){return ev&&ev.kind==='sound'?'큰 소리':'충격'}
+function shockStrength(ev){
+ if(ev&&ev.kind==='sound')return Number.isFinite(+ev.peakDb)?(+ev.peakDb).toFixed(1)+' dB':'세기 모름';
+ const g=Number.isFinite(+ev?.peakDynamicG)?(+ev.peakDynamicG).toFixed(3)+' g':'세기 모름';
+ const sev={light:'약함',moderate:'보통',severe:'강함'}[ev?.severity];
+ return sev?g+' · '+sev:g}
+function shockClips(ev){const parts=[];
+ const vc=ev?.videoClips&&typeof ev.videoClips==='object'?Object.keys(ev.videoClips).filter(k=>ev.videoClips[k]?.clip):[];
+ if(vc.length||ev?.videoClip)parts.push('영상 있음');
+ if(ev?.audioClip)parts.push('소리 있음');
+ return parts.join(' · ')}
+function renderShockEvents(events,enabled){
+ const list=Array.isArray(events)?events:[],st=$('#shockState'),latest=$('#shockLatest'),box=$('#shockList'),note=$('#shockNote');
+ if(!st||!latest||!box)return;
+ if(!list.length){
+  st.textContent=enabled===false?'감지 꺼짐':'기록 없음';st.className='shockstate'+(enabled===true?' ok':'');
+  latest.innerHTML='<small>최근 충격</small><b>아직 기록이 없어요</b>';
+  box.innerHTML='<div class="empty">'+(enabled===false
+   ?'주차 충격감지가 꺼져 있어요.<br>켜져 있을 때만 충격이 기록돼요.'
+   :'아직 충격 기록이 없어요.')+'</div>';
+ }else{
+  const ev=list[0];
+  st.textContent='기록 '+list.length+'건';st.className='shockstate has';
+  latest.innerHTML='<small>최근 충격</small><b>'+shockEsc(shockWhen(ev.detectedAt))+' · '+shockEsc(shockKind(ev))+' '+shockEsc(shockStrength(ev))+'</b>'
+   +(shockClips(ev)?'<span class="sub2">'+shockEsc(shockClips(ev))+' (영상·소리는 콤마 웹당근에서 볼 수 있어요)</span>':'');
+  box.innerHTML=list.slice(0,5).map(e=>'<div class="logitem"><span class="chip '+(e.kind==='sound'?'warn':'err')+'">'+shockEsc(shockKind(e))+'</span>'
+   +'<div>'+shockEsc(shockStrength(e))+(shockClips(e)?'<small>'+shockEsc(shockClips(e))+'</small>':'')+'</div>'
+   +'<time>'+shockEsc(shockWhen(e.detectedAt))+'</time></div>').join('')
+   +(list.length>5?'<p class="sub" style="margin:8px 2px 2px">최근 5건만 보여줘요. 전체 '+list.length+'건은 콤마 웹당근에서 볼 수 있어요.</p>':'');
+ }
+ if(note)note.textContent=enabled===false
+  ?'지금은 주차 충격감지가 꺼져 있어 새 기록은 남지 않아요. 콤마가 켜져 있을 때만 동작해요.'
+  :'주차 충격감지가 켜져 있을 때만 기록돼요. 꺼져 있으면 기록이 남지 않아요.';
+}
+function renderShockDisconnected(){
+ const st=$('#shockState'),latest=$('#shockLatest'),box=$('#shockList'),note=$('#shockNote');
+ if(!st||!latest||!box)return;
+ st.textContent='연결 안 됨';st.className='shockstate';
+ latest.innerHTML='<small>최근 충격</small><b>확인할 수 없어요</b>';
+ box.innerHTML='<div class="empty">콤마에 연결 안 돼서 충격 기록을 확인할 수 없어요.<br>콤마 전원과 주소를 확인해주세요.</div>';
+ if(note)note.textContent='주차 충격감지가 켜져 있을 때만 기록돼요. 꺼져 있으면 기록이 남지 않아요.';
+}
+let shockLoading=false;
+async function loadShockEvents(){
+ if(shockLoading)return;shockLoading=true;
+ try{
+  const [r,pr]=await Promise.all([
+   fetchT(commaBase+'/api/shock_events',4000),
+   fetchT(commaBase+'/api/params_bulk?names=CarrotShockMonitorEnabled',4000).catch(()=>null)]);
+  const j=await r.json();
+  let enabled=null;
+  if(pr){try{const pj=await pr.json(),v=pj?.values?.CarrotShockMonitorEnabled;
+   enabled=v===true||v===1||v==='1'||v==='true'}catch(e){}}
+  renderShockEvents(j?.events,enabled);
+ }catch(e){renderShockDisconnected()}
+ finally{shockLoading=false}
+}
+$('#shockRefresh').onclick=()=>loadShockEvents();
+loadShockEvents();setInterval(loadShockEvents,60000);
+
 // ---- 주행기록 실제 경로: qlog에서 GPS만 뽑아 지도에 표시 ----
 let mapRoutes=[],mapListSig='';
 function routeTitle(rt){
@@ -1088,7 +1167,7 @@ async function pollComma(){
 $('#commaConnect').onclick=()=>{commaBase=$('#commaAddr').value.trim().replace(/\/+$/,'');
  if(commaBase&&!/^https?:\/\//.test(commaBase))commaBase='http://'+commaBase;
  localStorage.setItem('chevycar_addr',commaBase);$('#commaAddr').value=commaBase;
- setConn(false,'연결 확인 중이에요…');pollComma()};
+ setConn(false,'연결 확인 중이에요…');pollComma();loadShockEvents()};
 
 // ---- 라이브 영상 (웹당근 WebRTC /stream) ----
 let livePc=null,liveCam='road',liveBusy=false,livePending=false;
