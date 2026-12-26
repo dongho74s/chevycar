@@ -335,8 +335,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <p class="sub" id="replayMsg" style="margin:8px 2px 2px">주행기록을 고르면 구간 영상이 순서대로 재생돼요. 구간이 끝나면 다음 구간으로 넘어가요.</p></div>
 <div class="card"><h2>현재 구간 기록</h2>
 <p class="sub" style="margin:4px 2px 8px">지금 재생 중인 영상 구간만 보여줘요. 그래프를 누르면 그 순간으로 이동해요. 옅은 띠는 오픈파일럿이 조향하던 구간이에요.</p>
-<canvas id="tlCanvas" style="width:100%;height:120px;display:block;border-radius:11px;background:#0b0d10;border:1px solid #2a333f;touch-action:manipulation"></canvas>
-<div class="sub" style="margin:6px 2px 0;display:flex;gap:12px;flex-wrap:wrap"><span><i style="display:inline-block;width:12px;height:10px;background:rgba(64,224,208,.45);border-radius:2px"></i> 조향+가감속</span><span><i style="display:inline-block;width:12px;height:10px;background:rgba(120,170,255,.35);border-radius:2px"></i> 조향만</span><span style="color:#ffb02e">▲ 경고</span><span style="color:#ff5a5a">▼ 급감속·해제</span></div>
+<div id="tlGraphs"></div>
 <p class="sub" id="tlMsg" style="margin:6px 2px 2px">주행기록을 고르면 현재 구간 기록이 떠요.</p>
 <div id="tlEvents"></div></div>
 </section>
@@ -1573,34 +1572,58 @@ function seekToElapsed(elapsed){
 }
 function tlFmt(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
 function tlSeg(){if(!tlData||!tlData.segments)return null;return tlData.segments[replayIdx]||null}
+const TL_CHARTS=[
+ {title:'핸들 각도 °',note:'+는 왼쪽',lines:[['angle','#4da3ff','실제 핸들'],['anglePlan','#ff7a1a','제어 목표'],['angleModel','#2ee6a8','모델 의도',1]]},
+ {title:'속도 km/h',lines:[['v','#4da3ff','실제 속도'],['vSet','#ff7a1a','설정 속도',1]]},
+ {title:'가속도 m/s²',lines:[['a','#4da3ff','실제'],['accelCmd','#ff7a1a','명령']]},
+ {title:'횡가속도 m/s²',lines:[['latAct','#4da3ff','실제'],['latDes','#ff7a1a','목표']]},
+ {title:'운전자 핸들 토크',note:'차량 센서 값',lines:[['torque','#4da3ff','토크']]}];
 function tlDraw(){
- const cv=$('#tlCanvas');if(!cv)return;
- const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=120;
- if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
- const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
- g.strokeStyle='#232b36';g.lineWidth=1;
- for(let i=1;i<4;i++){g.beginPath();g.moveTo(0,H*i/4);g.lineTo(W,H*i/4);g.stroke()}
+ const box=$('#tlGraphs');if(!box)return;
  const seg=tlSeg();
- if(!seg){g.fillStyle='#8a94a3';g.font='13px sans-serif';g.fillText(tlData?'이 구간 기록이 아직 없어요':'기록 불러오는 중…',12,H/2);return}
- const total=seg.duration||60,X=t=>t/total*W;
- for(const sp of seg.spans){
-  if(sp[2]===2)g.fillStyle='rgba(64,224,208,.40)';
-  else if(sp[2]===1)g.fillStyle='rgba(120,170,255,.30)';
-  else continue;
-  g.fillRect(X(sp[0]),6,Math.max(1,X(sp[1])-X(sp[0])),H-26);
+ if(!seg||!seg.series){
+  box.innerHTML='<p class="sub" style="margin:8px 2px">'+(tlData?'이 구간 그래프 데이터가 아직 없어요. 콤마 업데이트(주차 자동 풀) 후 다시 봐주세요.':'기록 불러오는 중…')+'</p>';
+  return;
  }
- for(const ev of seg.events){
-  const x=X(ev.t);
-  if(ev.kind==='alert'){g.fillStyle=ev.level==='critical'?'#ff5a5a':'#ffb02e';
-   g.beginPath();g.moveTo(x,4);g.lineTo(x-5,14);g.lineTo(x+5,14);g.fill();}
-  else if(ev.kind==='brake'||ev.kind==='disengage'){g.fillStyle='#ff5a5a';
-   g.beginPath();g.moveTo(x,H-16);g.lineTo(x-5,H-26);g.lineTo(x+5,H-26);g.fill();}
-  else if(ev.kind==='engage'){g.fillStyle='#40e0d0';g.fillRect(x-1,H-26,2,10)}
+ if(box.dataset.seg!==String(replayIdx)+':'+tlRouteId){
+  box.dataset.seg=String(replayIdx)+':'+tlRouteId;
+  box.innerHTML=TL_CHARTS.map((c,i)=>'<div style="margin:10px 0 2px"><b style="font-size:14px">'+c.title+'</b>'+(c.note?' <span class="sub">'+c.note+'</span>':'')
+   +'<div class="sub" style="display:flex;gap:12px;flex-wrap:wrap;margin:2px 0 4px">'+c.lines.map(l=>'<span style="color:'+l[1]+'">— '+l[2]+'</span>').join('')+'</div>'
+   +'<canvas data-tlc="'+i+'" style="width:100%;height:110px;display:block;border-radius:11px;background:#0b0d10;border:1px solid #2a333f;touch-action:manipulation"></canvas></div>').join('');
+  box.querySelectorAll('[data-tlc]').forEach(cv=>cv.onclick=e=>{
+   const sg=tlSeg();if(!sg)return;const r=cv.getBoundingClientRect();
+   seekToElapsed(replayIdx*60+(e.clientX-r.left)/r.width*(sg.duration||60));});
  }
- g.fillStyle='#8a94a3';g.font='11px sans-serif';
- g.fillText('0:00',4,H-4);const end=tlFmt(total);g.fillText(end,W-g.measureText(end).width-4,H-4);
- const v=$('#replayVid'),cur=Math.min(total,v?v.currentTime||0:0),px=X(cur);
- g.strokeStyle='#ff7a1a';g.lineWidth=2;g.beginPath();g.moveTo(px,0);g.lineTo(px,H-16);g.stroke();
+ const sr=seg.series,total=seg.duration||60,dt=sr.dt||0.2,t0=sr.t0||0;
+ const v=$('#replayVid'),cur=Math.min(total,v?v.currentTime||0:0);
+ box.querySelectorAll('[data-tlc]').forEach(cv=>{
+  const c=TL_CHARTS[+cv.dataset.tlc],dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=110;
+  if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const X=t=>t/total*W;
+  for(const sp of seg.spans){if(sp[2]===2){g.fillStyle='rgba(64,224,208,.13)';g.fillRect(X(sp[0]),0,Math.max(1,X(sp[1])-X(sp[0])),H)}}
+  let lo=Infinity,hi=-Infinity;
+  for(const l of c.lines)for(const val of (sr[l[0]]||[]))if(val!==null&&val!==undefined&&isFinite(val)){lo=Math.min(lo,val);hi=Math.max(hi,val)}
+  if(!isFinite(lo)){lo=-1;hi=1}
+  if(lo>0)lo=Math.min(0,lo);if(hi<0)hi=Math.max(0,hi);
+  const pad=(hi-lo)*0.12||1;lo-=pad;hi+=pad;
+  const Y=val=>H-14-(val-lo)/(hi-lo)*(H-26);
+  g.strokeStyle='#232b36';g.lineWidth=1;
+  for(let i=1;i<4;i++){g.beginPath();g.moveTo(0,H*i/4);g.lineTo(W,H*i/4);g.stroke()}
+  if(lo<0&&hi>0){g.strokeStyle='#3a4554';g.beginPath();g.moveTo(0,Y(0));g.lineTo(W,Y(0));g.stroke()}
+  for(const l of c.lines){
+   const arr=sr[l[0]]||[];g.strokeStyle=l[1];g.lineWidth=1.8;g.setLineDash(l[3]?[5,4]:[]);
+   g.beginPath();let pen=false;
+   arr.forEach((val,i)=>{if(val===null||val===undefined||!isFinite(val)){pen=false;return}
+    const x=X(t0+i*dt),y=Y(val);if(!pen){g.moveTo(x,y);pen=true}else g.lineTo(x,y)});
+   g.stroke();g.setLineDash([]);
+  }
+  g.fillStyle='#8a94a3';g.font='11px sans-serif';
+  g.fillText(hi.toFixed(Math.abs(hi)<2?2:0),4,12);
+  g.fillText(lo.toFixed(Math.abs(lo)<2?2:0),4,H-16);
+  g.fillText('0초',4,H-3);const end=Math.round(total)+'초';g.fillText(end,W-g.measureText(end).width-4,H-3);
+  const px=X(cur);g.strokeStyle='#ff7a1a';g.lineWidth=2;g.beginPath();g.moveTo(px,0);g.lineTo(px,H-14);g.stroke();
+ });
 }
 function tlRender(){
  const box=$('#tlEvents');box.innerHTML='';
@@ -1626,7 +1649,7 @@ async function loadTimeline(route){
   const j=await r.json();if(tlRouteId!==route)return;
   const segments=(j.segments||[]).map(seg=>({duration:seg.duration||60,
    spans:(seg.spans||[]).map(sp=>[sp[0],sp[1],sp[2]]),
-   events:(seg.events||[]).map(ev=>Object.assign({},ev))}));
+   events:(seg.events||[]).map(ev=>Object.assign({},ev)),series:seg.series||null}));
   tlData={segments};
   tlDraw();tlRender();
   if(j.pending>0){
@@ -1635,11 +1658,6 @@ async function loadTimeline(route){
   }else $('#tlMsg').textContent='지금 구간만 보여줘요. 그래프나 아래 기록을 누르면 그 순간으로 이동해요.';
  }catch(e){$('#tlMsg').textContent='구간 기록을 불러오지 못했어요. 콤마 업데이트(주차 자동 풀) 후 다시 봐주세요.';tlDraw()}
 }
-$('#tlCanvas').onclick=e=>{
- const seg=tlSeg();if(!seg)return;
- const r=e.target.getBoundingClientRect();
- seekToElapsed(replayIdx*60+(e.clientX-r.left)/r.width*(seg.duration||60));
-};
 setInterval(()=>{if(tlData)tlDraw()},1000);
 
 // ---- 페달 탭 · 트렁크 ----
