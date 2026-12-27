@@ -162,7 +162,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .shocklatest .sub2{display:block;color:#9aa3ad;font-size:12px;margin-top:2px}
 .trip.route{cursor:pointer;border-radius:12px;padding:12px 8px}.trip.route:active{background:#1d232c}.trip.route.sel{background:#241a12;outline:1px solid #ff7a1a}.trip.route .play{flex:0 0 auto;color:#ff7a1a;font-weight:800;font-size:13px;white-space:nowrap}.trip.route.sel .play{color:#ffb020}
 </style></head><body><div class="wrap">
-<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v5.11</div>
+<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v5.12</div>
 <div class="toprow"><span>내 트레일블레이저</span><span class="conn" id="conn">○ 콤마 연결 확인 중</span></div>
 <h1 id="state">잠겨 있어요</h1>
 <div class="substate" id="subState">콤마 연결되면 실제 상태가 떠요</div>
@@ -230,7 +230,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 </svg><div class="warn" id="warn"></div><div class="tpmsnote">타이어 공기압은 B1 연결 후 표시돼요</div></div>
 <div class="btns"><button id="lock" class="on">잠금</button><button id="unlock">잠금 해제</button>
 <button id="start">원격시동</button><button id="stop" disabled>시동 끄기</button></div>
-<div class="simnote">잠금·원격시동 버튼은 아직 시뮬레이션이에요 · 실제 차는 안 움직여요</div>
+<div class="simnote">잠금·해제는 실제로 보내요(차가 깨어 있을 때) · 원격시동 버튼은 아직 시뮬레이션이에요</div>
 <div class="grid" style="margin-top:8px">
 <div class="stat"><small>연료</small><b id="fuel">31%</b><div class="bar"><i id="fuelBar" style="width:31%"></i></div></div>
 <div class="stat"><small>배터리 충전</small><b id="soc">--%</b><div class="bar"><i id="socBar" style="width:0%;background:#35d07f"></i></div></div>
@@ -428,7 +428,12 @@ function render(){const fresh=canFresh(),doorFresh=isFresh(real.doorAt),rpmFresh
  if(running)$('#volt').textContent='14.2V';else if(!real.voltAt&&$('#volt').textContent==='14.2V')$('#volt').textContent='12.4V';}
 $$('.door,.hood,.trunk').forEach(g=>g.onclick=()=>{const k=g.dataset.k,n=g.dataset.n;
  open[k]=open[k]?null:n;add(n+(open[k]?' 열림':' 닫힘')+' (미리보기)');render()});
-$('#lock').onclick=()=>{locked=true;add('잠금');render()};$('#unlock').onclick=()=>{locked=false;add('잠금 해제');render()};
+async function sendCar(op){
+ try{const r=await fetch(commaBase+'/api/lowcan/board/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const j=await r.json().catch(()=>({}));return{ok:r.ok&&!!j.ok,msg:j.message||''};
+ }catch(e){return{ok:false,msg:'콤마에 연결되지 않았어요'}}}
+$('#lock').onclick=async()=>{$('#lock').disabled=true;add('잠금 요청');const{ok,msg}=await sendCar('lock');if(ok)locked=true;add(ok?(msg||'문을 잠갔어요'):(msg||'잠금을 보내지 못했어요'));render()};
+$('#unlock').onclick=async()=>{$('#unlock').disabled=true;add('잠금 해제 요청');const{ok,msg}=await sendCar('unlock');if(ok)locked=false;add(ok?(msg||'잠금을 풀었어요'):(msg||'해제를 보내지 못했어요'));render()};
 $('#start').onclick=()=>{add('원격시동 요청');setTimeout(()=>{running=true;locked=true;add('원격시동 켜짐');render()},700)};
 $('#stop').onclick=()=>{running=false;add('원격시동 꺼짐');render()};
 $$('.tabs button').forEach(b=>b.onclick=()=>{const prev=document.querySelector('.page.on')?.id||'p-car';
