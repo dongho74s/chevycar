@@ -1,0 +1,79 @@
+# AndroidManifest.xml의 버전을 올려 main에 푸시하면 빌드·서명·릴리스하고 update.json을 바꾼다.
+# 서명키는 저장소 비밀(KEYSTORE_BASE64, KEYSTORE_PASSWORD, 다르면 KEY_PASSWORD)에만 있다. 없으면 빌드만 확인하고 끝난다.
+name: release
+on:
+  push:
+    branches: [main]
+    paths: [AndroidManifest.xml, .github/workflows/release.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      CERT_SHA256: 5e062cfa696a5c4e1c4ec9f1b5e088d0344b9c7c6bb623a3c99a872ad5500df3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        id: build
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/3[4-9]* | sort -V | tail -1)
+          JAR=$ANDROID_HOME/platforms/android-34/android.jar
+          [ -f "$JAR" ] || (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" >/dev/null
+          VERSION=$(grep -oP 'versionName="\K[0-9.]+' AndroidManifest.xml)
+          CODE=$(grep -oP 'versionCode="\K[0-9]+' AndroidManifest.xml)
+          grep -qF "const APP_VER='$VERSION'" assets/index.html || { echo "::error::APP_VER in index.html is not $VERSION"; exit 1; }
+          APK=chevycar$((CODE - 4)).apk
+          mkdir -p out/classes out/dex
+          "$BT/aapt2" compile --dir res -o out/res.zip
+          "$BT/aapt2" link -o out/base.apk -I "$JAR" --manifest AndroidManifest.xml -A assets out/res.zip
+          javac -nowarn -source 8 -target 8 -bootclasspath "$JAR" -encoding UTF-8 -d out/classes $(find src -name '*.java')
+          "$BT/d8" --release --min-api 26 --lib "$JAR" --output out/dex $(find out/classes -name '*.class')
+          (cd out/dex && zip -q ../base.apk classes.dex)
+          "$BT/zipalign" -f -p 4 out/base.apk out/unsigned.apk
+          "$BT/aapt2" dump badging out/unsigned.apk | head -3
+          unzip -l out/unsigned.apk
+          { echo "bt=$BT"; echo "version=$VERSION"; echo "apk=$APK"; } >> "$GITHUB_OUTPUT"
+      - name: Sign
+        id: sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          BT: ${{ steps.build.outputs.bt }}
+          APK: ${{ steps.build.outputs.apk }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KS_PASS" ]; then
+            echo "::warning::서명키가 저장소 비밀에 없어 빌드만 확인했어요. 릴리스하지 않았어요."
+            exit 0
+          fi
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/ks"' EXIT
+          printf %s "$KEYSTORE_BASE64" | base64 -di > "$RUNNER_TEMP/ks"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/ks" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out "out/$APK" out/unsigned.apk
+          "$BT/apksigner" verify --print-certs "out/$APK" | tee out/certs.txt
+          grep -q "certificate SHA-256 digest: $CERT_SHA256" out/certs.txt || { echo "::error::기존 앱과 다른 서명키예요."; exit 1; }
+          echo "done=yes" >> "$GITHUB_OUTPUT"
+      - name: Release
+        if: steps.sign.outputs.done == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+          APK: ${{ steps.build.outputs.apk }}
+        run: |
+          set -euo pipefail
+          if gh release view "v$VERSION" >/dev/null 2>&1; then echo "v$VERSION is already released"; exit 0; fi
+          gh release create "v$VERSION" "out/$APK" --target "$GITHUB_SHA" --title "ChevyCar v$VERSION" --notes-file release-notes.txt
+          BASE=https://github.com/$GITHUB_REPOSITORY/releases
+          printf '{\n  "version": "%s",\n  "apk": "%s",\n  "page": "%s"\n}\n' "$VERSION" "$BASE/download/v$VERSION/$APK" "$BASE/tag/v$VERSION" > update.json
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add update.json
+          git commit -m "업데이트 안내 v$VERSION"
+          git pull --rebase origin main
+          git push origin HEAD:main
