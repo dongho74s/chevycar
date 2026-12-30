@@ -60,6 +60,8 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .livebox .pane span{position:absolute;left:8px;top:8px;z-index:2;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:3px 8px;display:none}
 .livebox.m360 .pane span{display:block}.livebox.m360 .pane[data-pane="driver"] span,.livebox.m360 .pane[data-pane="driver2"] span{left:auto;right:8px}
 .livebox video{width:100%;height:100%;object-fit:cover;display:block;background:#05070a}
+/* 세로 전체화면: 화면을 채우느라 좌우를 자르지 않고 영상 전체를 폭에 맞춰 보여준다 */
+@media (orientation:portrait){.livecard.full .livebox video{object-fit:contain;background:#000}.livecard.full .livebox{background:#000}.livecard.full .livebox.m360{display:flex;align-items:center}.livecard.full .livebox.m360 .strip{flex:none;height:auto}.livecard.full .livebox.m360 .pane{height:auto;aspect-ratio:16/10}}
 .liveph{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;text-align:center;color:#9aa3ad;font-size:14px;padding:16px}
 .liveph b{color:#f2f4f6;font-size:16px}.cambtns{display:flex;gap:6px;margin:8px 2px 2px}.cambtns button{flex:1;padding:9px;border-radius:11px;font-size:13px}.cambtns button.on{background:#ff7a1a}
 .trip{align-items:center}.trip .sel{width:22px;height:22px;accent-color:#ff7a1a;flex:0 0 auto;margin:0}.trip .grow{flex:1}
@@ -1316,7 +1318,8 @@ function liveCams(){return ['wideRoad','road','driver']} // 실내 단독 요청
 let panoPos=0.5,panoAll=false;
 function panoApply(){const strip=$('#liveStrip');if(!strip)return;
  const wrap=((panoPos%1)+1)%1;
-  strip.style.transform=panoAll?'translateX(0) scaleX(0.5)':'translateX('+(-wrap*50)+'%)';
+  const tall=$('#liveCard').classList.contains('full')&&matchMedia('(orientation:portrait)').matches;
+  strip.style.transform=panoAll?(tall?'scale(0.5)':'translateX(0) scaleX(0.5)'):'translateX('+(-wrap*50)+'%)';
  strip.style.transformOrigin='left center';
  const sl=$('#panoSlider');if(sl&&document.activeElement!==sl)sl.value=Math.round(wrap*1000);
  const all=$('#panoAll');if(all)all.classList.toggle('on',panoAll);}
@@ -1327,7 +1330,8 @@ function liveLayout(){const box=$('#liveBox');box.classList.toggle('m360',liveCa
 $('#panoSlider').oninput=e=>{const t=e.target.value/1000;let d=t-(((panoPos%1)+1)%1);if(d>0.5)d-=1;if(d<-0.5)d+=1;panoPos+=d;panoAll=false;panoApply()};
 $('#panoAll').onclick=()=>{panoAll=!panoAll;panoApply()};
 async function liveFsToggle(){const card=$('#liveCard'),on=!card.classList.contains('full');card.classList.toggle('full',on);$('#liveFs').textContent=on?'✕ 닫기':'⛶ 전체보기';try{if(on){await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}else{if(document.fullscreenElement)await document.exitFullscreen();screen.orientation.unlock()}}catch(e){}}
-$('#liveFs').onclick=e=>{e.stopPropagation();liveFsToggle()};
+$('#liveFs').onclick=e=>{e.stopPropagation();liveFsToggle();if(liveCam==='360')panoApply()};
+matchMedia('(orientation:portrait)').addEventListener('change',()=>{if(liveCam==='360')panoApply()});
 // ---- 이쁘니모드: 콤마 웹 번들을 앱 안에서 직접 실행 ----
 let prettyView=null,prettyBusy=false,prettyPrevPage='p-car',prettyFull=false;
 function prettyMsg(t,hide){$('#prettyMsg').textContent=t;$('#prettyPh').style.display=hide?'none':'flex'}
@@ -1576,7 +1580,10 @@ function seekToElapsed(elapsed){
  const sk=$('#replaySeek');if(sk)sk.value=Math.round(elapsed/total*1000);
 }
 function tlFmt(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
-function tlSeg(){if(!tlData||!tlData.segments)return null;return tlData.segments[replayIdx]||null}
+function tlSeg(){if(!tlData||!tlData.segments||tlRouteId!==replayRouteId)return null;
+ const name=replaySegs[replayIdx];return tlData.segments.find(s=>s.segment&&s.segment===name)||(tlData.segments.some(s=>s.segment)?null:tlData.segments[replayIdx])||null}
+// 예전 콤마 기록(grid 없음)은 0.2초 간격이라고 적혀 있어도 실제 간격이 더 길어 그래프가 앞으로 눌린다: 구간 길이에 맞춰 편다
+function tlStep(sr,total){const dt=sr.dt||0.2,n=(sr.v||[]).length,t0=sr.t0||0;if(sr.grid||n<2)return dt;const real=(total-t0)/(n-1);return real>dt&&real<dt*2?real:dt}
 const TL_CHARTS=[
  {title:'핸들 각도 °',note:'+는 왼쪽',lines:[['angle','#4da3ff','실제 핸들'],['anglePlan','#ff7a1a','제어 목표'],['angleModel','#2ee6a8','모델 의도',1]]},
  {title:'속도 km/h',lines:[['v','#4da3ff','실제 속도'],['vSet','#ff7a1a','설정 속도',1]]},
@@ -1599,7 +1606,7 @@ function tlDraw(){
    const sg=tlSeg();if(!sg)return;const r=cv.getBoundingClientRect();
    seekToElapsed(replayIdx*60+(e.clientX-r.left)/r.width*(sg.duration||60));});
  }
- const sr=seg.series,total=seg.duration||60,dt=sr.dt||0.2,t0=sr.t0||0;
+ const sr=seg.series,total=seg.duration||60,dt=tlStep(sr,total),t0=sr.t0||0;
  const v=$('#replayVid'),cur=Math.min(total,v?v.currentTime||0:0);
  box.querySelectorAll('[data-tlc]').forEach(cv=>{
   const c=TL_CHARTS[+cv.dataset.tlc],dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=110;
@@ -1652,7 +1659,7 @@ async function loadTimeline(route){
  try{
   const r=await fetchT(commaBase+'/api/dashcam/timeline/'+encodeURIComponent(route),10000);
   const j=await r.json();if(tlRouteId!==route)return;
-  const segments=(j.segments||[]).map(seg=>({duration:seg.duration||60,
+  const segments=(j.segments||[]).map(seg=>({segment:seg.segment||'',duration:seg.duration||60,
    spans:(seg.spans||[]).map(sp=>[sp[0],sp[1],sp[2]]),
    events:(seg.events||[]).map(ev=>Object.assign({},ev)),series:seg.series||null}));
   tlData={segments};
@@ -1664,6 +1671,10 @@ async function loadTimeline(route){
  }catch(e){$('#tlMsg').textContent='구간 기록을 불러오지 못했어요. 콤마 업데이트(주차 자동 풀) 후 다시 봐주세요.';tlDraw()}
 }
 setInterval(()=>{if(tlData)tlDraw()},1000);
+// 재생 중에는 막대가 영상과 같이 움직이게 (1초마다 그리면 최대 1초 늦는다)
+(()=>{const v=$('#replayVid');let last=0,run=false;
+ const tick=()=>{if(v.paused||v.ended){run=false;return}const n=performance.now();if(tlData&&n-last>=100){last=n;tlDraw()}requestAnimationFrame(tick)};
+ v.addEventListener('playing',()=>{if(!run){run=true;requestAnimationFrame(tick)}});['seeking','seeked','pause'].forEach(ev=>v.addEventListener(ev,()=>{if(tlData)tlDraw()}))})();
 
 // ---- 페달 탭 · 트렁크 ----
 let pedalVal=null;
