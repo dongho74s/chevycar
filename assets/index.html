@@ -164,7 +164,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .shocklatest .sub2{display:block;color:#9aa3ad;font-size:12px;margin-top:2px}
 .trip.route{cursor:pointer;border-radius:12px;padding:12px 8px}.trip.route:active{background:#1d232c}.trip.route.sel{background:#241a12;outline:1px solid #ff7a1a}.trip.route .play{flex:0 0 auto;color:#ff7a1a;font-weight:800;font-size:13px;white-space:nowrap}.trip.route.sel .play{color:#ffb020}
 </style></head><body><div class="wrap">
-<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v5.12</div>
+<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v5.13</div>
 <div class="toprow"><span>내 트레일블레이저</span><span class="conn" id="conn">○ 콤마 연결 확인 중</span></div>
 <h1 id="state">잠겨 있어요</h1>
 <div class="substate" id="subState">콤마 연결되면 실제 상태가 떠요</div>
@@ -1712,7 +1712,7 @@ $('#pedalPlus').onclick=()=>pedalSet((pedalVal||0)+1);
 pedalLoad();setInterval(pedalLoad,30000);
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='5.9';
+const APP_VER='5.13';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
