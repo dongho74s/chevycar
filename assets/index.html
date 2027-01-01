@@ -237,8 +237,9 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <g class="psi" data-i="3"><rect x="326" y="372" width="76" height="48" rx="10"/><text x="364" y="408">--</text></g>
 </svg><div class="warn" id="warn"></div><div class="tpmsnote">타이어 공기압은 B1 연결 후 표시돼요</div></div>
 <div class="btns"><button id="lock" class="on">잠금</button><button id="unlock">잠금 해제</button>
-<button id="start">원격시동</button><button id="stop" disabled>시동 끄기</button></div>
-<div class="simnote">잠금·해제는 실제로 보내요(차가 깨어 있을 때) · 원격시동 버튼은 아직 시뮬레이션이에요</div>
+<button id="start">원격시동</button><button id="stop">시동 끄기</button></div>
+<div class="simnote">잠금·해제·원격시동 모두 실제 차로 보내요</div>
+<div class="simnote" id="carMsg" role="status" style="color:#ffb27a"></div>
 <div class="grid" style="margin-top:8px">
 <div class="stat"><small>연료</small><b id="fuel">31%</b><div class="bar"><i id="fuelBar" style="width:31%"></i></div></div>
 <div class="stat"><small>배터리 충전</small><b id="soc">--%</b><div class="bar"><i id="socBar" style="width:0%;background:#35d07f"></i></div></div>
@@ -402,8 +403,8 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let locked=true,running=false;const realLamp={front:{on:false,at:0},rear:{on:false,at:0},pedal:{on:false,at:0}};
 function lampFresh(x){return x.on&&Date.now()-x.at<4000}
-function frontLampOn(){return running||lampFresh(realLamp.front)}
-function rearLampOn(){return running||lampFresh(realLamp.rear)||lampFresh(realLamp.pedal)}const open={};const realDoors={};const real={rpm:null,gear:null,powerMode:null,outTemp:null,soc:null,at:0,rpmAt:0,gearAt:0,powerAt:0,doorAt:0,tempAt:0,voltAt:0};
+function frontLampOn(){return lampFresh(realLamp.front)}
+function rearLampOn(){return lampFresh(realLamp.rear)||lampFresh(realLamp.pedal)}const open={};const realDoors={};const real={rpm:null,gear:null,powerMode:null,outTemp:null,soc:null,at:0,rpmAt:0,gearAt:0,powerAt:0,doorAt:0,tempAt:0,voltAt:0};
 let commaOk=false;const FRESH_MS=10000;
 function isFresh(at){return !!at&&Date.now()-at<FRESH_MS}
 function canFresh(){return isFresh(real.at)}
@@ -428,25 +429,46 @@ function render(){const fresh=canFresh(),doorFresh=isFresh(real.doorAt),rpmFresh
  $('#pillLive').classList.toggle('on',fresh);
  if(commaOk)$('#badge').textContent=fresh?'콤마 연결됨 · 실제 데이터':'콤마 연결됨 · 차량 신호 없음';
  $('#lastValNote').style.display=(commaOk&&!fresh&&real.at)?'':'none';
- if(real.voltAt&&!isFresh(real.voltAt)&&!running)$('#volt').textContent='--V';
+ if(real.voltAt&&!isFresh(real.voltAt))$('#volt').textContent='--V';
  $('#subState').textContent=o.length?'문을 닫아주세요':(eng?'엔진이 켜져 있어요'+(gearFresh&&real.gear?' · '+real.gear+'단':''):(commaOk&&!fresh?'콤마는 켜져 있지만 차량 신호가 없어요':(rpmFresh?'엔진 꺼져 있어요 · '+(locked?'잠겨 있어요':'잠금 풀려 있어요'):'콤마 연결되면 실제 상태가 떠요')));
  $$('.door,.hood,.trunk').forEach(g=>{const k=g.dataset.k;
   const on=(doorFresh&&realDoors[k])?realDoors[k].on:!!open[k];
   g.classList.toggle('open',on);
   if(g.classList.contains('door')){const sw=g.querySelector('.swing');sw.style.transformOrigin=g.dataset.o;sw.style.transform=on?`rotate(${g.dataset.t}deg)`:''}});
- $('#lock').disabled=locked;$('#unlock').disabled=!locked;$('#start').disabled=running;$('#stop').disabled=!running;
+ $('#lock').disabled=locked;$('#unlock').disabled=!locked;$('#start').disabled=startBusy;$('#stop').disabled=startBusy;
  $('#carSvg').classList.toggle('lightsF',frontLampOn());$('#carSvg').classList.toggle('lightsR',rearLampOn());
- if(running)$('#volt').textContent='14.2V';else if(!real.voltAt&&$('#volt').textContent==='14.2V')$('#volt').textContent='12.4V';}
+ }
 $$('.door,.hood,.trunk').forEach(g=>g.onclick=()=>{const k=g.dataset.k,n=g.dataset.n;
  open[k]=open[k]?null:n;add(n+(open[k]?' 열림':' 닫힘')+' (미리보기)');render()});
-async function sendCar(op){
- try{const r=await fetch(commaBase+'/api/lowcan/board/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
-  const j=await r.json().catch(()=>({}));return{ok:r.ok&&!!j.ok,msg:j.message||''};
- }catch(e){return{ok:false,msg:'콤마에 연결되지 않았어요'}}}
-$('#lock').onclick=async()=>{$('#lock').disabled=true;add('잠금 요청');const{ok,msg}=await sendCar('lock');if(ok)locked=true;add(ok?(msg||'문을 잠갔어요'):(msg||'잠금을 보내지 못했어요'));render()};
-$('#unlock').onclick=async()=>{$('#unlock').disabled=true;add('잠금 해제 요청');const{ok,msg}=await sendCar('unlock');if(ok)locked=false;add(ok?(msg||'잠금을 풀었어요'):(msg||'해제를 보내지 못했어요'));render()};
-$('#start').onclick=()=>{add('원격시동 요청');setTimeout(()=>{running=true;locked=true;add('원격시동 켜짐');render()},700)};
-$('#stop').onclick=()=>{running=false;add('원격시동 꺼짐');render()};
+// 콤마는 화면(Origin)이 붙은 요청을 거절한다. 앱이 직접 보내고, 시동은 잠금·깨우기까지 기다린다
+async function sendCar(op,data,ms=50000){
+ const body=JSON.stringify(data||{}),url=commaBase+'/api/lowcan/board/'+op;
+ try{let status,j={};
+  if(window.AndroidHttp&&AndroidHttp.postJsonWait){
+   const id=++wsSeq;
+   const r=await new Promise((res,rej)=>{wsPending[id]=res;setTimeout(()=>{if(wsPending[id]){delete wsPending[id];rej(new Error('timeout'))}},ms+10000);
+    AndroidHttp.postJsonWait(url,body,id,ms)});
+   status=r.status;try{j=JSON.parse(r.text||'{}')}catch(e){}
+  }else{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body});status=r.status;j=await r.json().catch(()=>({}))}
+  return{ok:status>=200&&status<300&&!!j.ok,status,error:j.error||'',msg:status?(j.message||''):''};
+ }catch(e){return{ok:false,status:0,error:'',msg:''}}}
+const noAnswer='콤마의 답을 못 받았어요. 차에 전달됐을 수도 있으니 차를 직접 확인하세요';
+const sendFail=r=>r.msg||(!r.status?noAnswer:r.status===404||r.status===405?'콤마를 업데이트하고 재부팅해주세요':'콤마가 거절했어요 ('+(r.error||r.status)+')');
+$('#lock').onclick=async()=>{$('#lock').disabled=true;add('잠금 요청');const r=await sendCar('lock');if(r.ok)locked=true;add(r.ok?(r.msg||'문을 잠갔어요'):sendFail(r));render()};
+$('#unlock').onclick=async()=>{$('#unlock').disabled=true;add('잠금 해제 요청');const r=await sendCar('unlock');if(r.ok)locked=false;add(r.ok?(r.msg||'잠금을 풀었어요'):sendFail(r));render()};
+let startBusy=false,startOff=0;const carSay=t=>{add(t);$('#carMsg').textContent=t};
+$('#start').onclick=async()=>{if(startBusy)return;
+ if(!confirm('원격시동을 걸까요?\n\n차가 지하 주차장이나 차고가 아니라 바깥에 있고, 차 안과 앞뒤에 사람이 없어야 해요.\n문을 잠근 다음 시동을 걸어요.'))return;
+ let pin=localStorage.getItem('chevycar_start_pin');
+ if(!pin){pin=(prompt('원격시동 비밀번호 (콤마 터미널에서 정한 숫자)','')||'').trim();if(!pin)return}
+ startBusy=true;render();carSay('원격시동 요청 · 문을 잠그고 시동을 걸어요 (최대 1분 반)');
+ const r=await sendCar('start',{pin},95000);startBusy=false;
+ if(r.ok){localStorage.setItem('chevycar_start_pin',pin);running=true;locked=true;clearTimeout(startOff);startOff=setTimeout(()=>{running=false;render()},600000)} // 차가 스스로 끄는 시간
+ else if(r.error==='pin'||r.error==='pin_unset')localStorage.removeItem('chevycar_start_pin');
+ carSay(r.ok?(r.msg||'원격시동을 걸었어요'):sendFail(r));render()};
+$('#stop').onclick=async()=>{if(startBusy)return;startBusy=true;render();carSay('시동 끄기 요청');
+ const r=await sendCar('stop',{},95000);startBusy=false;if(r.ok)running=false;
+ carSay(r.ok?(r.msg||'시동을 껐어요'):sendFail(r));render()};
 $$('.tabs button').forEach(b=>b.onclick=()=>{const prev=document.querySelector('.page.on')?.id||'p-car';
  if(b.dataset.p==='p-road'){if(typeof prettyEnterFull==='function')prettyEnterFull(prev);return}
  $$('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
@@ -454,13 +476,7 @@ $$('.tabs button').forEach(b=>b.onclick=()=>{const prev=document.querySelector('
 
 
 // ---- 공조·열선·통풍 조절 (앞좌석·앞뒤 열선은 실제 명령, 나머지는 시뮬레이션) ----
-async function sendComfort(command){
- try{const r=await fetch(commaBase+'/api/lowcan/board/comfort',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command})});
-  const j=await r.json().catch(()=>({}));
-  if(r.ok&&j.ok)return j.message||'보냈어요';
-  return null;
- }catch(e){return null}
-}
+async function sendComfort(command){const r=await sendCar('comfort',{command});return r.ok?(r.msg||'보냈어요'):null}
 const hvac={temp:22,fan:4,auto:true,ac:false,mode:2,frontDef:false,rearDef:false,wheel:false,dHeat:2,dCool:0,pHeat:0,pCool:2,rLHeat:0,rRHeat:0};
 const hModes=['얼굴','발','얼굴+발','유리+발'];
 function hDots(n){return '●'.repeat(n)+'○'.repeat(3-n)}
@@ -604,7 +620,7 @@ function applyCan(addr,d){const now=Date.now(),wasFresh=canFresh();
  if(addr===0x4d1&&d.length===8){touch();const f=Math.round(d[5]/255*100);$('#fuel').textContent=f+'%';$('#fuelBar').style.width=f+'%';if(!wasFresh)render()}
  else if(addr===0x3f9&&d.length===8){touch();const o=Math.round(d[6]*100/255);$('#oil').textContent=o+'%';$('#oilLabel').textContent=o>=30?'양호':(o>=10?'교체 가까워요':'교체 필요해요');if(!wasFresh)render()}
  else if(addr===0x120&&d.length===5&&d[0]===0){touch();const raw=(d[1]<<16)|(d[2]<<8)|d[3];if(raw>0)$('#odo').textContent=Math.round(raw/64).toLocaleString('ko-KR')+' km';if(!wasFresh)render()}
- else if(addr===0x3f3&&d.length===6){touch();real.voltAt=now;const v=((d[4]<<8)|d[5])/1000;if(v>=6&&v<=18&&!running)$('#volt').textContent=v.toFixed(1)+'V';if(!wasFresh)render()}
+ else if(addr===0x3f3&&d.length===6){touch();real.voltAt=now;const v=((d[4]<<8)|d[5])/1000;if(v>=6&&v<=18)$('#volt').textContent=v.toFixed(1)+'V';if(!wasFresh)render()}
  else if(addr===0x12a&&d.length>=7){touch();real.doorAt=now;const m={d1:beBit(d,9),d2:beBit(d,10),d3:beBit(d,8),d4:beBit(d,23)};
   let ch=false;$$('.door').forEach(g=>{const k=g.dataset.k,on=!!m[k];
    if(!realDoors[k]||realDoors[k].on!==on)ch=true;realDoors[k]={on:on,name:g.dataset.n}});
@@ -1749,7 +1765,7 @@ $('#pedalPlus').onclick=()=>pedalSet((pedalVal||0)+1);
 pedalLoad();setInterval(pedalLoad,30000);
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='5.16';
+const APP_VER='5.17';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';

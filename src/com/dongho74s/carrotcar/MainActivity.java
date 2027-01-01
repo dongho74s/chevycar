@@ -110,12 +110,14 @@ public class MainActivity extends Activity {
 
  public class HttpBridge {
   // 앱에서 직접 POST (Origin 없음 = 앱 요청). 웹당근 설정 저장이 OBD 설정까지 되게 한다.
-  @JavascriptInterface public void postJson(final String url, final String body, final int id){
+  @JavascriptInterface public void postJson(final String url, final String body, final int id){ postJsonWait(url,body,id,10000); }
+  // 원격시동은 문 잠금과 차 깨우기까지 기다린다
+  @JavascriptInterface public void postJsonWait(final String url, final String body, final int id, final int readMs){
    new Thread(()->{
      int status=0; String text="";
      try{
        HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
-       c.setRequestMethod("POST"); c.setConnectTimeout(8000); c.setReadTimeout(10000);
+       c.setRequestMethod("POST"); c.setConnectTimeout(8000); c.setReadTimeout(readMs);
        c.setDoOutput(true); c.setRequestProperty("Content-Type","application/json");
        byte[] b=body.getBytes("UTF-8");
        try(OutputStream os=c.getOutputStream()){ os.write(b); }
