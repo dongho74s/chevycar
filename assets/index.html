@@ -164,17 +164,17 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .shocklatest .sub2{display:block;color:#9aa3ad;font-size:12px;margin-top:2px}
 .trip.route{cursor:pointer;border-radius:12px;padding:12px 8px}.trip.route:active{background:#1d232c}.trip.route.sel{background:#241a12;outline:1px solid #ff7a1a}.trip.route .play{flex:0 0 auto;color:#ff7a1a;font-weight:800;font-size:13px;white-space:nowrap}.trip.route.sel .play{color:#ffb020}
 </style></head><body><div class="wrap">
-<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v5.13</div>
+<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v5.14</div>
 <div class="toprow"><span>내 트레일블레이저</span><span class="conn" id="conn">○ 콤마 연결 확인 중</span></div>
 <h1 id="state">잠겨 있어요</h1>
 <div class="substate" id="subState">콤마 연결되면 실제 상태가 떠요</div>
 <div class="chips"><span class="pill" id="pillEngine">엔진 확인 중</span><span class="pill" id="pillGear">기어 -</span><span class="pill" id="pillTemp">실외 --°C</span><span class="pill" id="pillLive">실시간 대기</span></div>
 <section class="page" id="p-road">
-<div class="card livecard" id="prettyCard"><h2>이쁘니모드</h2>
+<div class="card livecard" id="prettyCard"><h2>로드뷰</h2>
 <div class="livebox" id="prettyBox"><div id="prettyHost" style="position:absolute;inset:0"></div>
-<button class="fsbtn" id="prettyFs">✕ 닫기</button><div class="liveph" id="prettyPh"><b>이쁘니모드 대기 중</b><span id="prettyMsg">콤마 웹 이쁘니 화면을 전체화면으로 불러오는 중이에요.</span></div></div>
-<div class="btnrow" style="margin-top:6px"><button class="smallbtn" id="prettyToggle" style="background:#ff7a1a;color:#fff;width:100%">이쁘니 켜기</button></div>
-<p class="sub" style="margin:8px 2px 2px">외부 모니터 이쁘니 화면을 폰에서 그대로 봐요. 그림은 폰이 그리고 콤마는 데이터만 보내요. 로드뷰 탭을 누르면 무조건 전체화면으로 열리고, 닫기를 누르면 보던 화면으로 돌아가요.</p></div>
+<button class="fsbtn" id="prettyFs">✕ 닫기</button><button class="fsbtn" id="prettyLook" style="right:auto;left:10px">이쁘니로</button><div class="liveph" id="prettyPh"><b>로드뷰 대기 중</b><span id="prettyMsg">콤마 화면을 전체화면으로 불러오는 중이에요.</span></div></div>
+<div class="btnrow" style="margin-top:6px"><button class="smallbtn" id="prettyToggle" style="background:#ff7a1a;color:#fff;width:100%">로드뷰 켜기</button></div>
+<p class="sub" style="margin:8px 2px 2px">HLV 화면은 콤마 카메라가 찾은 주변 차까지 입체로 그려요. 왼쪽 아래 버튼으로 이쁘니 화면과 바꿀 수 있어요. 그림은 폰이 그리고 콤마는 데이터만 보내요. 로드뷰 탭을 누르면 무조건 전체화면으로 열리고, 닫기를 누르면 보던 화면으로 돌아가요.</p></div>
 </section>
 <section class="page on" id="p-car">
 <div class="card"><svg viewBox="5 -42 410 574" id="carSvg">
@@ -1332,10 +1332,11 @@ $('#panoAll').onclick=()=>{panoAll=!panoAll;panoApply()};
 async function liveFsToggle(){const card=$('#liveCard'),on=!card.classList.contains('full');card.classList.toggle('full',on);$('#liveFs').textContent=on?'✕ 닫기':'⛶ 전체보기';try{if(on){await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}else{if(document.fullscreenElement)await document.exitFullscreen();screen.orientation.unlock()}}catch(e){}}
 $('#liveFs').onclick=e=>{e.stopPropagation();liveFsToggle();if(liveCam==='360')panoApply()};
 matchMedia('(orientation:portrait)').addEventListener('change',()=>{if(liveCam==='360')panoApply()});
-// ---- 이쁘니모드: 콤마 웹 번들을 앱 안에서 직접 실행 ----
-let prettyView=null,prettyBusy=false,prettyPrevPage='p-car',prettyFull=false;
+let hlvMissing=false;
+// ---- 로드뷰(HLV·이쁘니): 콤마 웹 번들을 앱 안에서 직접 실행 ----
+let prettyView=null,prettyBusy=false,prettyPrevPage='p-car',prettyFull=false,prettyRun=0,roadLook=localStorage.getItem('chevycar_roadlook')==='pretty'?'pretty':'hlv';
 function prettyMsg(t,hide){$('#prettyMsg').textContent=t;$('#prettyPh').style.display=hide?'none':'flex'}
-function prettyLabel(){$('#prettyToggle').textContent=prettyView?'이쁘니 끄기':'이쁘니 켜기';
+function prettyLabel(){$('#prettyToggle').textContent=prettyView?'로드뷰 끄기':'로드뷰 켜기';$('#prettyLook').textContent=roadLook!=='hlv'?'HLV로':hlvMissing?'HLV는 콤마 업데이트 후에 나와요':'이쁘니로';
  $('#prettyToggle').style.background=prettyView?'#4a1717':'#ff7a1a';
  $('#prettyToggle').style.color=prettyView?'#ff8a8a':'#fff'}
 // 번들 안의 /api·/assets 같은 상대 주소를 콤마 주소로 바꿔줘요 (앱은 파일에서 열려서 그대로면 못 찾아요)
@@ -1346,20 +1347,36 @@ if(!window.__prettyAddrFix){window.__prettyAddrFix=true;
  window.Image=class extends OI{set src(v){super.src=(typeof v==='string'&&v.startsWith('/assets/'))?commaBase+v:v}get src(){return super.src}};}
 function loadScriptOnce(src){return new Promise((res,rej)=>{const el=document.createElement('script');
  el.src=src;el.onload=()=>res();el.onerror=()=>{el.remove();rej(new Error(src))};document.head.appendChild(el)})}
-async function prettyStart(){
- if(prettyView||prettyBusy)return;prettyBusy=true;prettyMsg('이쁘니 화면 불러오는 중이에요…');
- try{
-  if(!window.CarrotRawCapnp)await loadScriptOnce(commaBase+'/js/realtime/raw_capnp.js?v=traverse-live-7');
+// HLV: 콤마 카메라가 찾은 주변 차까지 입체로 그리는 화면. 콤마가 아직 예전 버전이면 이쁘니로 열어요
+const ROAD_WORDS={"traverse_pretty_lane":"{lane}차로 / {count}","traverse_ffsd_state_both":"자동 조향 · 차간 유지","traverse_ffsd_state_steer":"자동 조향","traverse_ffsd_state_hold":"차간 유지","traverse_ffsd_state_manual":"수동 운전","traverse_ffsd_set":"설정 {speed}","traverse_ffsd_gap":"차간 {level}단계","traverse_ffsd_this_drive":"이번 주행","traverse_ffsd_auto_share":"자동 주행 {percent}%","traverse_ffsd_arrival":"도착","traverse_ffsd_hours":"시간","traverse_ffsd_minutes":"분","traverse_ffsd_turn_left":"좌회전","traverse_ffsd_turn_right":"우회전","traverse_ffsd_keep_left":"왼쪽 방향","traverse_ffsd_keep_right":"오른쪽 방향","traverse_ffsd_roundabout":"회전교차로","traverse_ffsd_uturn":"유턴","traverse_ffsd_arrive":"목적지","traverse_ffsd_straight":"직진","traverse_ffsd_auto_view":"자동 시점"};
+if(!window.getUIText)window.getUIText=(key,plain)=>ROAD_WORDS[key]??plain;
+async function roadBundle(){hlvMissing=false;
+ if(roadLook==='hlv'){
+  try{if(!window.CarrotTraverseHlv)await loadScriptOnce(commaBase+'/js/generated/traverse-hlv.js');
+   if(window.CarrotTraverseHlv?.createView)return window.CarrotTraverseHlv}catch(e){}
   if(!window.CarrotTraversePretty)await loadScriptOnce(commaBase+'/js/generated/traverse-pretty.js');
-  if(!window.CarrotTraversePretty?.createView)throw new Error('번들 없음');
-  prettyView=window.CarrotTraversePretty.createView({root:$('#prettyHost'),models:null,target:window,
-   socketBase:commaBase.replace(/^http/,'ws'),insetTopRight:0});
-  prettyView.start();prettyMsg('',true);if(prettyView.resize)setTimeout(()=>prettyView.resize(),300);
- }catch(e){prettyView=null;prettyMsg('이쁘니 화면을 못 불러왔어요. 콤마가 켜져 있고 폰 테일스케일이 연결됐는지 확인하고 다시 눌러주세요.')}
- prettyBusy=false;prettyLabel()}
-function prettyStop(){if(prettyView){try{prettyView.destroy()}catch(e){}prettyView=null}
+  hlvMissing=true;
+  return window.CarrotTraversePretty}
+ if(!window.CarrotTraversePretty)await loadScriptOnce(commaBase+'/js/generated/traverse-pretty.js');
+ return window.CarrotTraversePretty}
+async function prettyStart(){
+ if(prettyView||prettyBusy)return;prettyBusy=true;const run=++prettyRun;prettyMsg('로드뷰 화면 불러오는 중이에요…');
+ try{
+  const bundle=await roadBundle();
+  if(!window.CarrotRawCapnp)await loadScriptOnce(commaBase+'/js/realtime/raw_capnp.js?v=hlv-1');
+  if(!bundle?.createView)throw new Error('번들 없음');
+  if(run===prettyRun){
+   prettyView=bundle.createView({root:$('#prettyHost'),models:null,target:window,
+    socketBase:commaBase.replace(/^http/,'ws'),insetTopRight:0});
+   prettyView.start();prettyMsg('',true);if(prettyView.resize)setTimeout(()=>prettyView?.resize(),300)}
+ }catch(e){try{prettyView?.destroy()}catch(_){}prettyView=null;$('#prettyHost').innerHTML='';prettyMsg('로드뷰 화면을 못 불러왔어요. 콤마가 켜져 있고 폰 테일스케일이 연결됐는지 확인하고 다시 눌러주세요.')}
+ prettyBusy=false;prettyLabel();
+ if(run!==prettyRun&&prettyFull)prettyStart()}
+function prettyStop(){prettyRun++;if(prettyView){try{prettyView.destroy()}catch(e){}prettyView=null}
  $('#prettyHost').innerHTML='';prettyMsg('로드뷰 탭을 누르면 전체화면으로 다시 열려요.');prettyLabel()}
 $('#prettyToggle').onclick=()=>{prettyView?prettyStop():prettyStart()};
+$('#prettyLook').onclick=e=>{e.stopPropagation();roadLook=roadLook==='hlv'?'pretty':'hlv';localStorage.setItem('chevycar_roadlook',roadLook);prettyStop();prettyStart()};
+prettyLabel();
 // 로드뷰는 무조건 전체화면: 탭을 누른 그 손짓 안에서 바로 열고, 닫으면 보던 탭으로 복귀
 async function prettyEnterFull(prev){
  if(prev&&prev!=='p-road')prettyPrevPage=prev;
@@ -1712,7 +1729,7 @@ $('#pedalPlus').onclick=()=>pedalSet((pedalVal||0)+1);
 pedalLoad();setInterval(pedalLoad,30000);
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='5.13';
+const APP_VER='5.14';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
