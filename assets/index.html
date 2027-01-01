@@ -164,7 +164,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .shocklatest .sub2{display:block;color:#9aa3ad;font-size:12px;margin-top:2px}
 .trip.route{cursor:pointer;border-radius:12px;padding:12px 8px}.trip.route:active{background:#1d232c}.trip.route.sel{background:#241a12;outline:1px solid #ff7a1a}.trip.route .play{flex:0 0 auto;color:#ff7a1a;font-weight:800;font-size:13px;white-space:nowrap}.trip.route.sel .play{color:#ffb020}
 </style></head><body><div class="wrap">
-<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v5.14</div>
+<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v5.15</div>
 <div class="toprow"><span>내 트레일블레이저</span><span class="conn" id="conn">○ 콤마 연결 확인 중</span></div>
 <h1 id="state">잠겨 있어요</h1>
 <div class="substate" id="subState">콤마 연결되면 실제 상태가 떠요</div>
@@ -347,6 +347,9 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <input id="commaAddr" style="width:100%;box-sizing:border-box;padding:12px;border-radius:11px;border:1px solid #2a333f;background:#0b0d10;color:#fff;font-size:15px" placeholder="http://100.64.233.71:7000">
 <div class="btnrow" style="margin-top:8px"><button class="smallbtn" id="commaConnect">연결하기</button></div>
 <p class="sub" id="connStatus" style="margin:8px 2px 2px">연결 안 되면 샘플 화면이 그대로 보여요.</p></div>
+<div class="card"><h2>콤마 전원</h2>
+<div class="btnrow" style="margin-top:8px"><button class="smallbtn" id="commaReboot">재부팅</button><button class="smallbtn" id="commaOff" style="background:#4a1717;color:#ff8a8a">전원 끄기</button></div>
+<p class="sub" id="commaPowerMsg" style="margin:8px 2px 2px">차를 세운 상태에서만 눌러주세요. 콤마가 조향·가감속 중이면 눌러도 안 꺼져요.</p></div>
 <div class="card"><h2>B1 블루투스</h2>
 <div class="setrow"><div><b id="b1State">연결 안 됨</b><small id="b1Detail">B1 모듈을 찾아 연결해요. 실기기 확인 전이에요.</small></div></div>
 <div class="btnrow" style="margin-top:8px"><button class="smallbtn" id="b1Scan">B1 찾기</button><button class="smallbtn" id="b1Disc">연결 끊기</button></div>
@@ -1729,7 +1732,7 @@ $('#pedalPlus').onclick=()=>pedalSet((pedalVal||0)+1);
 pedalLoad();setInterval(pedalLoad,30000);
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='5.14';
+const APP_VER='5.15';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
@@ -1783,21 +1786,36 @@ function wsFmt(it,v){
  const t=(Number.isInteger(dec)&&dec>0)?n.toFixed(dec):String(Math.round(n*1000000)/1000000);
  return t+wsDisplayUnit(it);
 }
-async function wsPostParam(name,value){
- const body=JSON.stringify({name,value,source:'chevycar_app'});
+async function commaPost(path,data){
+ const body=JSON.stringify(data);
+ const check=(ok,status,j)=>{if(!ok||j.ok===false)throw Object.assign(new Error(j.error||('HTTP '+status)),{code:j.error_code,status});return j};
  if(window.AndroidHttp&&AndroidHttp.postJson){
   const id=++wsSeq;
   const r=await new Promise((res,rej)=>{wsPending[id]=res;setTimeout(()=>{if(wsPending[id]){delete wsPending[id];rej(new Error('시간 초과'))}},10000);
-   AndroidHttp.postJson(commaBase+'/api/param_set',body,id)});
+   AndroidHttp.postJson(commaBase+path,body,id)});
   let j={};try{j=JSON.parse(r.text||'{}')}catch(e){}
-  if(r.status<200||r.status>=300||j.ok===false)throw new Error(j.error||('HTTP '+r.status));
-  return j;
+  return check(r.status>=200&&r.status<300,r.status,j);
  }
- const r=await fetch(commaBase+'/api/param_set',{method:'POST',headers:{'Content-Type':'application/json'},body});
- const j=await r.json().catch(()=>({}));
- if(!r.ok||j.ok===false)throw new Error(j.error||('HTTP '+r.status));
- return j;
+ const r=await fetch(commaBase+path,{method:'POST',headers:{'Content-Type':'application/json'},body});
+ return check(r.ok,r.status,await r.json().catch(()=>({})));
 }
+function wsPostParam(name,value){return commaPost('/api/param_set',{name,value,source:'chevycar_app'})}
+// ---- 콤마 전원 (/api/reboot, /api/poweroff): 인게이지 중이거나 주행 상태를 모르면 콤마가 거절한다 ----
+function commaPower(path,ask,done){return async()=>{
+ const msg=$('#commaPowerMsg'),btns=[$('#commaReboot'),$('#commaOff')];
+ if(!confirm(ask))return;
+ btns.forEach(b=>b.disabled=true);msg.textContent='콤마에 보내는 중이에요…';
+ let wait=0;
+ try{await commaPost(path,{});msg.textContent=done;wait=20000}
+ catch(e){msg.textContent=e.code==='engaged'?'콤마가 조향·가감속 중이라 안 했어요. 차를 세우고 해제한 뒤 다시 눌러주세요.'
+  :e.code==='drive_state_unknown'?'콤마가 주행 중인지 확인이 안 돼서 안 했어요. 잠시 뒤 다시 눌러주세요.'
+  :e.status?'콤마가 거절했어요: '+e.message
+  :'콤마의 답을 못 받았어요. 연결을 확인해주세요. 이미 처리됐을 수도 있으니 콤마 화면을 봐주세요.'}
+ setTimeout(()=>btns.forEach(b=>b.disabled=false),wait)}}
+$('#commaReboot').onclick=commaPower('/api/reboot','콤마를 재부팅할까요?\n차를 세운 상태에서만 하세요. 다시 켜질 때까지 콤마 기능이 멈춰요.',
+ '재부팅하라고 보냈어요. 다시 켜지면 앱이 저절로 연결돼요.');
+$('#commaOff').onclick=commaPower('/api/poweroff','콤마 전원을 끌까요?\n차를 세운 상태에서만 하세요.\n끄면 이 앱으로는 다시 켤 수 없고, 원격시동·충격감지 같은 기능도 멈춰요.',
+ '전원을 끄라고 보냈어요. 다시 켜기 전까지 앱이 연결되지 않아요.');
 async function wsSet(it,newVal,refresh,ctl){
  const old=wsValues[it.name];
  if(it.risk==='high'&&!confirm((it.title||it.name)+'\n주의가 필요한 설정이에요. '+wsFmt(it,old)+' → '+wsFmt(it,newVal)+' 로 바꿀까요?')){refresh(old);return}
