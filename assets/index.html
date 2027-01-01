@@ -60,8 +60,14 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .livebox .pane span{position:absolute;left:8px;top:8px;z-index:2;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:3px 8px;display:none}
 .livebox.m360 .pane span{display:block}.livebox.m360 .pane[data-pane="driver"] span,.livebox.m360 .pane[data-pane="driver2"] span{left:auto;right:8px}
 .livebox video{width:100%;height:100%;object-fit:cover;display:block;background:#05070a}
-/* 세로 전체화면: 화면을 채우느라 좌우를 자르지 않고 영상 전체를 폭에 맞춰 보여준다 */
-@media (orientation:portrait){.livecard.full .livebox video{object-fit:contain;background:#000}.livecard.full .livebox{background:#000}.livecard.full .livebox.m360{display:flex;align-items:center}.livecard.full .livebox.m360 .strip{flex:none;height:auto}.livecard.full .livebox.m360 .pane{height:auto;aspect-ratio:16/10}}
+/* 세로 전체화면: 영상이 화면 높이를 꽉 채우고, 화면 밖 좌우는 밀어서 본다. --ar은 실제 영상 비율(panoAr) */
+@media (orientation:portrait){.livecard.full .livebox{background:#000;min-height:0}
+.livecard.full .livebox:not(.m360){touch-action:none}.livecard.full .livebox:not(.m360) video{object-position:var(--ox,50%) 50%}
+.livecard.full .livebox.m360{touch-action:none}.livecard.full .livebox.m360 .strip{width:max-content}
+.livecard.full .livebox.m360 .pane{flex:none;height:100%;aspect-ratio:var(--ar,16/9)}
+.livecard.full .livebox.m360.all .strip{width:100%;flex-direction:column;justify-content:center;gap:4px}
+.livecard.full .livebox.m360.all .pane{width:100%;height:auto;max-height:50%}.livecard.full .livebox.m360.all .pane video{object-fit:contain}
+.livecard.full .livebox.m360.all .pane[data-pane="wideRoad2"],.livecard.full .livebox.m360.all .pane[data-pane="driver2"]{display:none}}
 .liveph{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;text-align:center;color:#9aa3ad;font-size:14px;padding:16px}
 .liveph b{color:#f2f4f6;font-size:16px}.cambtns{display:flex;gap:6px;margin:8px 2px 2px}.cambtns button{flex:1;padding:9px;border-radius:11px;font-size:13px}.cambtns button.on{background:#ff7a1a}
 .trip{align-items:center}.trip .sel{width:22px;height:22px;accent-color:#ff7a1a;flex:0 0 auto;margin:0}.trip .grow{flex:1}
@@ -164,7 +170,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 .shocklatest .sub2{display:block;color:#9aa3ad;font-size:12px;margin-top:2px}
 .trip.route{cursor:pointer;border-radius:12px;padding:12px 8px}.trip.route:active{background:#1d232c}.trip.route.sel{background:#241a12;outline:1px solid #ff7a1a}.trip.route .play{flex:0 0 auto;color:#ff7a1a;font-weight:800;font-size:13px;white-space:nowrap}.trip.route.sel .play{color:#ffb020}
 </style></head><body><div class="wrap">
-<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v5.15</div>
+<div class="badge"><span id="badge">미리보기 시뮬레이션 · 실제 차와 연결되지 않음</span> · v5.16</div>
 <div class="toprow"><span>내 트레일블레이저</span><span class="conn" id="conn">○ 콤마 연결 확인 중</span></div>
 <h1 id="state">잠겨 있어요</h1>
 <div class="substate" id="subState">콤마 연결되면 실제 상태가 떠요</div>
@@ -1319,10 +1325,17 @@ $('#commaConnect').onclick=()=>{commaBase=$('#commaAddr').value.trim().replace(/
 let livePc=null,liveCam='road',liveBusy=false,livePending=false;
 function liveCams(){return ['wideRoad','road','driver']} // 실내 단독 요청은 카메라 활성화가 안 돼 웹당근처럼 3대 함께 요청
 let panoPos=0.5,panoAll=false;
+function panoTall(){return $('#liveCard').classList.contains('full')&&matchMedia('(orientation:portrait)').matches}
+// 전체화면 세로에서는 영상이 화면보다 넓다: 손가락이 움직인 만큼만 그림이 움직이게 한 바퀴 길이를 잰다
+function panoTurn(){const box=$('#liveBox');return panoTall()?($('#liveStrip').offsetWidth/2||1):2*(box.clientWidth||360)}
+let liveOx=50;
 function panoApply(){const strip=$('#liveStrip');if(!strip)return;
  const wrap=((panoPos%1)+1)%1;
-  const tall=$('#liveCard').classList.contains('full')&&matchMedia('(orientation:portrait)').matches;
-  strip.style.transform=panoAll?(tall?'scale(0.5)':'translateX(0) scaleX(0.5)'):'translateX('+(-wrap*50)+'%)';
+  const tall=panoTall(),box=$('#liveBox');box.classList.toggle('all',panoAll);
+  if(tall){ // 고른 카메라의 가운데가 화면 가운데에 오게
+   const w=strip.offsetWidth,pane=$('#liveBox .pane[data-pane="wideRoad"]').offsetWidth;
+   strip.style.transform=panoAll?'none':'translateX('+(-wrap*w/2-(pane-box.clientWidth)/2)+'px)';
+  }else strip.style.transform=panoAll?'translateX(0) scaleX(0.5)':'translateX('+(-wrap*50)+'%)';
  strip.style.transformOrigin='left center';
  const sl=$('#panoSlider');if(sl&&document.activeElement!==sl)sl.value=Math.round(wrap*1000);
  const all=$('#panoAll');if(all)all.classList.toggle('on',panoAll);}
@@ -1334,7 +1347,9 @@ $('#panoSlider').oninput=e=>{const t=e.target.value/1000;let d=t-(((panoPos%1)+1
 $('#panoAll').onclick=()=>{panoAll=!panoAll;panoApply()};
 async function liveFsToggle(){const card=$('#liveCard'),on=!card.classList.contains('full');card.classList.toggle('full',on);$('#liveFs').textContent=on?'✕ 닫기':'⛶ 전체보기';try{if(on){await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}else{if(document.fullscreenElement)await document.exitFullscreen();screen.orientation.unlock()}}catch(e){}}
 $('#liveFs').onclick=e=>{e.stopPropagation();liveFsToggle();if(liveCam==='360')panoApply()};
-matchMedia('(orientation:portrait)').addEventListener('change',()=>{if(liveCam==='360')panoApply()});
+window.addEventListener('resize',()=>{if(liveCam==='360')panoApply()});
+$$('#liveBox .pane').forEach(pn=>{const v=pn.querySelector('video'),ar=()=>{if(v.videoWidth&&v.videoHeight){pn.style.setProperty('--ar',v.videoWidth+'/'+v.videoHeight);if(liveCam==='360')panoApply()}};
+ v.addEventListener('loadedmetadata',ar);v.addEventListener('resize',ar)});
 let hlvMissing=false;
 // ---- 로드뷰(HLV·이쁘니): 콤마 웹 번들을 앱 안에서 직접 실행 ----
 let prettyView=null,prettyBusy=false,prettyPrevPage='p-car',prettyFull=false,prettyRun=0,roadLook=localStorage.getItem('chevycar_roadlook')==='pretty'?'pretty':'hlv';
@@ -1403,9 +1418,11 @@ $('#prettyFs').onclick=e=>{e.stopPropagation();prettyExitFull()};
 $('#replayFs').onclick=async e=>{e.stopPropagation();const w=$('#replayWrap'),on=!w.classList.contains('full');w.classList.toggle('full',on);$('#replayFs').textContent=on?'✕ 닫기':'⛶ 전체보기';try{if(on){await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}else{if(document.fullscreenElement)await document.exitFullscreen();screen.orientation.unlock()}}catch(err){}};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){if(prettyFull)prettyExitFull();else if($('#liveCard').classList.contains('full')){try{screen.orientation.unlock()}catch(e){}}}});
 (()=>{const box=$('#liveBox');let dragX=null,dragPos=0;
- box.addEventListener('pointerdown',e=>{if(liveCam!=='360'||panoAll)return;dragX=e.clientX;dragPos=panoPos});
+ box.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(liveCam!=='360'){if(panoTall()){dragX=e.clientX;dragPos=liveOx}return}if(panoAll)return;dragX=e.clientX;dragPos=panoPos});
  box.addEventListener('pointermove',e=>{if(dragX==null)return;
-  panoPos=dragPos-(e.clientX-dragX)/(2*(box.clientWidth||360));panoAll=false;panoApply()});
+  if(liveCam!=='360'){const v=$('#vid-'+liveCam),over=box.clientHeight*(v.videoWidth/v.videoHeight)-box.clientWidth;
+   if(over>0){liveOx=Math.max(0,Math.min(100,dragPos-(e.clientX-dragX)/over*100));box.style.setProperty('--ox',liveOx+'%')}return}
+  panoPos=dragPos-(e.clientX-dragX)/panoTurn();panoAll=false;panoApply()});
  ['pointerup','pointercancel','pointerleave'].forEach(ev=>box.addEventListener(ev,()=>dragX=null));})();
 function liveStatus(msg,hide){$('#liveMsg').textContent=msg;$('#livePh').style.display=hide?'none':'flex'}
 async function liveParams(){try{const r=await fetchT(commaBase+'/api/params_bulk?names=CarrotVisionEnabled,CarrotVisionParkedEnabled,IsOnroad,IsOffroad',4000);
@@ -1732,7 +1749,7 @@ $('#pedalPlus').onclick=()=>pedalSet((pedalVal||0)+1);
 pedalLoad();setInterval(pedalLoad,30000);
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='5.15';
+const APP_VER='5.16';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
