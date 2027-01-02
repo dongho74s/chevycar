@@ -235,7 +235,7 @@ button.on{background:#ff7a1a}button:disabled{opacity:.35}#start{background:#ff7a
 <g class="psi" data-i="1"><rect x="326" y="150" width="76" height="48" rx="10"/><text x="364" y="186">--</text></g>
 <g class="psi" data-i="2"><rect x="18" y="372" width="76" height="48" rx="10"/><text x="56" y="408">--</text></g>
 <g class="psi" data-i="3"><rect x="326" y="372" width="76" height="48" rx="10"/><text x="364" y="408">--</text></g>
-</svg><div class="warn" id="warn"></div><div class="tpmsnote">타이어 공기압은 B1 연결 후 표시돼요</div></div>
+</svg><div class="warn" id="warn"></div><div class="tpmsnote" id="tpmsNote">타이어 공기압은 B1 연결 후 표시돼요</div></div>
 <div class="btns"><button id="lock" class="on">잠금</button><button id="unlock">잠금 해제</button>
 <button id="start">원격시동</button><button id="stop">시동 끄기</button></div>
 <div class="simnote">잠금·해제·원격시동 모두 실제 차로 보내요</div>
@@ -1330,7 +1330,7 @@ async function pollComma(){
   if(!commaOk){setConn(true,'콤마에 연결됐어요. 실제 차량 상태·주행 로그를 받아오고 있어요.');add('콤마 연결됨');connectViz();connectGps()}
   loadReplayRoutes();loadMapRoutes();fetchParkedLoc();
  }catch(e){if(commaOk||true)setConn(false,'콤마에 연결 안 돼서 샘플 화면을 보여주고 있어요. 주소와 콤마 전원을 확인해주세요.')}
- try{await fetchT(commaBase+'/api/b1/frames',3000)}catch(e){}
+ try{const br=await fetchT(commaBase+'/api/b1/frames',3000);const bj=await br.json();applyTpms(bj.frames||bj||[])}catch(e){}
 }
 $('#commaConnect').onclick=()=>{commaBase=$('#commaAddr').value.trim().replace(/\/+$/,'');
  if(commaBase&&!/^https?:\/\//.test(commaBase))commaBase='http://'+commaBase;
@@ -1729,6 +1729,25 @@ setInterval(()=>{if(tlData)tlDraw()},1000);
  const tick=()=>{if(v.paused||v.ended){run=false;return}const n=performance.now();if(tlData&&n-last>=100){last=n;tlDraw()}requestAnimationFrame(tick)};
  v.addEventListener('playing',()=>{if(!run){run=true;requestAnimationFrame(tick)}});['seeking','seeked','pause'].forEach(ev=>v.addEventListener(ev,()=>{if(tlData)tlDraw()}))})();
 
+// ---- 타이어 공기압 (B1 프레임 0x103D4000, bytes2-5 = 앞왼쪽/뒤왼쪽/앞오른쪽/뒤오른쪽 x4 kPa) ----
+function applyTpms(frames){
+ const list=Array.isArray(frames)?frames:Object.values(frames||{});
+ let found=null;
+ for(const f of list){const id=Number(f.id);if((id&0xffffff00)===0x103d4000)found=f}
+ if(!found||!Array.isArray(found.data)||found.data.length<6)return;
+ const d=found.data;
+ if(d[0]&0x80)return; // 무효 표시면 마지막 값 유지
+ const kpa=[d[2]*4,d[4]*4,d[3]*4,d[5]*4]; // 칸 순서: 앞왼쪽/앞오른쪽/뒤왼쪽/뒤오른쪽
+ if(kpa.every(v=>!v))return;
+ document.querySelectorAll('.psi').forEach(el=>{
+  const v=kpa[Number(el.dataset.i)];
+  if(!v)return;
+  el.querySelector('text').textContent=v;
+  el.classList.toggle('low',v<200);
+ });
+ const note=document.getElementById('tpmsNote');
+ if(note)note.textContent='타이어 공기압 (kPa) · B1 신호';
+}
 // ---- 페달 탭 · 트렁크 ----
 let pedalVal=null;
 async function pedalLoad(){
@@ -1743,7 +1762,7 @@ async function pedalLoad(){
  }catch(e){$('#pedalState').textContent='연결 안 됨';$('#pedalNote').textContent='콤마 연결되면 실제값이 떠요'}
  try{
   const r=await fetchT(commaBase+'/api/b1/frames',4000);const j=await r.json();
-  const frames=j.frames||j||[];let found=null;
+  const frames=j.frames||j||[];applyTpms(frames);let found=null;
   const list=Array.isArray(frames)?frames:Object.values(frames);
   for(const f of list){const id=String(f.hex||f.id||'').toLowerCase();if(id.includes('106aa'))found=f}
   if(found&&Array.isArray(found.data)&&found.data.length){
@@ -1765,7 +1784,7 @@ $('#pedalPlus').onclick=()=>pedalSet((pedalVal||0)+1);
 pedalLoad();setInterval(pedalLoad,30000);
 
 // ---- 업데이트 확인 (깃허브 릴리즈) ----
-const APP_VER='5.17';
+const APP_VER='5.18';
 function verCmp(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
 $('#updateCheck').onclick=async()=>{
  const msg=$('#updateMsg');msg.textContent='업데이트 확인 중이에요…';
